@@ -1,9 +1,14 @@
 using Amazon.S3;
 using Clips.Application.Interfaces;
+using Clips.Application.Interfaces.Authentication;
+using Clips.Application.Interfaces.Email;
+using Clips.Application.Settings;
 using Clips.Domain.Models;
 using Clips.Infrastructure.Options;
 using Clips.Infrastructure.Persistence;
 using Clips.Infrastructure.Services;
+using Clips.Infrastructure.Services.Authentication;
+using Clips.Infrastructure.Services.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -27,12 +32,20 @@ builder.Services.AddCors();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        sql=>sql.MigrationsAssembly("Clips.Infrastructure"));
+    
 });
 builder.Services.AddScoped<IVideoService, VideoService>();
+builder.Services.AddScoped<IOtpService,OtpService>();
+builder.Services.AddScoped<IPendingRegistrationService, PendingRegistrationService>();
+builder.Services.AddScoped<IAuthService,AuthService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 //JWT
 builder.Services.AddScoped<IJwtService, JwtService>();
+
 builder.Services.AddOptions<JwtOptions>()
 	.BindConfiguration(JwtOptions.SectionName)
 	.ValidateDataAnnotations()
@@ -93,7 +106,73 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
+
+// ---------------------------------------------------------------
+// OTP / Pending Registration Settings
+// ---------------------------------------------------------------
+var pendingRegistrationSettings = builder.Configuration
+    .GetSection(PendingRegistrationSettings.SectionName)
+    .Get<PendingRegistrationSettings>()
+    ?? throw new InvalidOperationException(
+        "PendingRegistration settings are missing.");
+
+if (string.IsNullOrWhiteSpace(pendingRegistrationSettings.OtpHashSecret))
+{
+    throw new InvalidOperationException(
+        "OTP hash secret is required.");
+}
+
+try
+{
+    var secret = Convert.FromBase64String(
+        pendingRegistrationSettings.OtpHashSecret);
+
+    if (secret.Length < 32)
+    {
+        throw new InvalidOperationException(
+            "OTP hash secret must contain at least 32 bytes.");
+    }
+}
+catch (FormatException)
+{
+    throw new InvalidOperationException(
+        "OTP hash secret must be valid Base64.");
+}
+
+if (pendingRegistrationSettings.RegistrationExpirationHours <= 0 ||
+    pendingRegistrationSettings.OtpLength < 4 ||
+    pendingRegistrationSettings.OtpLength > 8 ||
+    pendingRegistrationSettings.OtpExpirationMinutes <= 0 ||
+    pendingRegistrationSettings.OtpResendCooldownSeconds < 0 ||
+    pendingRegistrationSettings.MaxOtpAttempts <= 0 ||
+    pendingRegistrationSettings.MaxOtpResendCount < 0)
+{
+    throw new InvalidOperationException(
+        "PendingRegistration settings are invalid.");
+}
+
+builder.Services.AddSingleton(pendingRegistrationSettings);
+
+// ---------------------------------------------------------------
+// Email Settings
+// ---------------------------------------------------------------
+builder.Services
+    .AddOptions<EmailSettings>()
+    .Bind(builder.Configuration.GetSection(EmailSettings.SectionName))
+    .Validate(
+        settings =>
+            !string.IsNullOrWhiteSpace(settings.Host) &&
+            settings.Port > 0 &&
+            !string.IsNullOrWhiteSpace(settings.Username) &&
+            !string.IsNullOrWhiteSpace(settings.Password) &&
+            !string.IsNullOrWhiteSpace(settings.FromEmail),
+        "Email settings are invalid.")
+    .ValidateOnStart();
+
 var app = builder.Build();
+
+
+
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

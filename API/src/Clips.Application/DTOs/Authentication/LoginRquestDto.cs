@@ -1,6 +1,6 @@
 ﻿namespace Clips.Application.DTOs.Account
 {
-    public class LoginDto
+    public class LoginRequestDto
     {
 
         public string Password { get; set; } = string.Empty;

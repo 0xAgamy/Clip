@@ -4,7 +4,7 @@ namespace Clips.Domain.Models;
 
 public class PlaylistItem
 {
-    public long PlaylistId { get; set; }
+    public int PlaylistId { get; set; }
 
     public int VideoId { get; set; }
 

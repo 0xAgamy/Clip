@@ -1,4 +1,5 @@
 ﻿using Clips.Domain.Models;
+using Clips.Infrastructure.Persistence.EntityMapping;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,6 +14,9 @@ namespace Clips.Infrastructure.Persistence
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+            
             builder.Entity<Video>().ToTable("Videos");
             builder.Entity<Game>().ToTable("Games");
             builder.Entity<Comment>().ToTable("Comments");
@@ -20,15 +24,16 @@ namespace Clips.Infrastructure.Persistence
 
             builder.Entity<Follow>().ToTable("Follows");
             builder.Entity<Playlist>().ToTable("Playlists");
-            builder.Entity<PlaylistItem>().ToTable("PlaylistItems");
 
             builder.Entity<Tag>().ToTable("Tags");
-            builder.Entity<VideoTag>().ToTable("VideoTags");
             builder.Entity<VideoRendition>().ToTable("VideoRenditions");
 
-            builder.Entity<Notification>().ToTable("Notifications");
-            builder.Entity<RefreshToken>().ToTable("RefreshTokens");            
+            builder.Entity<RefreshToken>().ToTable("RefreshTokens");      
+            builder.Entity<PendingRegisteration>().ToTable("PendingRegisteration");   
+
+            // builder.ApplyConfiguration(new FollowMapping());
         }
+        
 
     }
 }
