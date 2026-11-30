@@ -4,7 +4,7 @@ namespace Clips.Domain.Models;
 
 public class Notification
 {
-    public long Id { get; set; }
+    public int Id { get; set; }
 
     public string UserId { get; set; } = string.Empty;
 

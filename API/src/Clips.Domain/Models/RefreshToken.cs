@@ -4,17 +4,32 @@ namespace Clips.Domain.Models;
 
 public class RefreshToken
 {
-   public long Id { get; set; }
+ public Guid Id { get; set; }
 
     public string UserId { get; set; } = string.Empty;
 
     public string TokenHash { get; set; } = string.Empty;
 
-    public DateTime ExpiresAt { get; set; }
+    public string DeviceId { get; set; } = string.Empty;
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public string? DeviceName { get; set; }
 
-    public DateTime? RevokedAt { get; set; }
+    public string? DeviceType { get; set; }
 
-    public User User { get; set; } = null!;
+    public DateTime CreatedAtUtc { get; set; }
+
+    public DateTime ExpiresAtUtc { get; set; }
+
+    public DateTime LastUsedAtUtc { get; set; }
+
+    public DateTime? RevokedAtUtc { get; set; }
+
+
+    public string? ReplacedByTokenHash { get; set; }
+
+    public bool IsRevoked => RevokedAtUtc.HasValue;
+
+    public bool IsExpired => DateTime.UtcNow >= ExpiresAtUtc;
+
+    public bool IsActive => !IsRevoked && !IsExpired;
 }

@@ -4,6 +4,7 @@ using Clips.Application.Interfaces.Authentication;
 using Clips.Application.Interfaces.Email;
 using Clips.Application.Settings;
 using Clips.Domain.Models;
+using Clips.Domain.seeder;
 using Clips.Infrastructure.Options;
 using Clips.Infrastructure.Persistence;
 using Clips.Infrastructure.Services;
@@ -42,12 +43,12 @@ builder.Services.AddScoped<IOtpService,OtpService>();
 builder.Services.AddScoped<IPendingRegistrationService, PendingRegistrationService>();
 builder.Services.AddScoped<IAuthService,AuthService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
-
+builder.Services.AddScoped<IRefreshTokenService,RefreshTokenService>();
 //JWT
 builder.Services.AddScoped<IJwtService, JwtService>();
 
-builder.Services.AddOptions<JwtOptions>()
-	.BindConfiguration(JwtOptions.SectionName)
+builder.Services.AddOptions<jwtSettings>()
+	.BindConfiguration(jwtSettings.SectionName)
 	.ValidateDataAnnotations()
 	.ValidateOnStart();
 // S3
@@ -86,26 +87,61 @@ builder.Services.AddIdentityCore<User>(o =>
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
 
+var _jwtSettings = builder.Configuration
+    .GetSection(jwtSettings.SectionName)
+    .Get<jwtSettings>()
+    ?? throw new InvalidOperationException("JWT settings are missing.");
+
+if (string.IsNullOrWhiteSpace(_jwtSettings.SecretKey))
+    throw new InvalidOperationException("JWT SecretKey is required.");
+
+if (Encoding.UTF8.GetByteCount(_jwtSettings.SecretKey) < 32)
+    throw new InvalidOperationException("JWT SecretKey must be at least 32 bytes.");
+
+if (string.IsNullOrWhiteSpace(_jwtSettings.Issuer) ||
+    string.IsNullOrWhiteSpace(_jwtSettings.Audience))
+{
+    throw new InvalidOperationException("JWT Issuer and Audience are required.");
+}
+
+if (_jwtSettings.AccessTokenExpirationMinutes <= 0 ||
+    _jwtSettings.RefreshTokenExpirationDays <= 0)
+{
+    throw new InvalidOperationException("JWT token expiration values must be positive.");
+}
+
+builder.Services.AddSingleton(_jwtSettings);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(o =>
+.AddJwtBearer(options =>
     {
-        var jwt = builder.Configuration
-            .GetSection(JwtOptions.SectionName).Get<JwtOptions>()!;
-
-        o.TokenValidationParameters = new TokenValidationParameters
+        options.TokenValidationParameters = new TokenValidationParameters
         {
+            ValidateIssuer = true,
+            ValidIssuer = _jwtSettings.Issuer,
+
+            ValidateAudience = true,
+            ValidAudience = _jwtSettings.Audience,
+
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(jwt.Key)),
-            ValidIssuer   = jwt.Issuer,
-            ValidAudience = jwt.Audience,
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ClockSkew = TimeSpan.FromMinutes(1),
+                Encoding.UTF8.GetBytes(_jwtSettings.SecretKey)),
+
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+
+            NameClaimType = System.Security.Claims.ClaimTypes.NameIdentifier,
+            RoleClaimType = System.Security.Claims.ClaimTypes.Role
         };
     });
 
+builder.Services
+    .AddOptions<AuthSettings>()
+    .BindConfiguration("AuthSettings")
+    .ValidateOnStart();
+
+builder.Services.AddSingleton(sp =>
+    sp.GetRequiredService<IOptions<AuthSettings>>().Value);
 
 // ---------------------------------------------------------------
 // OTP / Pending Registration Settings
@@ -169,9 +205,9 @@ builder.Services
         "Email settings are invalid.")
     .ValidateOnStart();
 
+
 var app = builder.Build();
-
-
+await RoleSeeder.SeedRolesAsync(app.Services);
 
 
 // Configure the HTTP request pipeline.

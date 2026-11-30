@@ -13,7 +13,7 @@ public class UserMapping : IEntityTypeConfiguration<User>
        builder.Property(u=>u.DisplayName).HasMaxLength(50).IsRequired();
 
 
-        builder.Property(u=>u.Bio).HasMaxLength(500).IsRequired();
+        builder.Property(u=>u.Bio).HasMaxLength(500);
         builder.Property(u=>u.AvatarKey).HasMaxLength(512);
 
     }

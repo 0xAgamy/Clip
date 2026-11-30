@@ -14,4 +14,18 @@ public interface IAuthService
         LoginRequestDto request,
         CancellationToken cancellationToken = default);
 
+
+
+
+    Task<ApiResponseGeneric<RegisterResponseDto>> SendOtpAsync(
+    SendOtpRequestDto request,
+    CancellationToken cancellationToken = default);
+
+    Task<ApiResponseGeneric<RegisterResponseDto>> ResendOtpAsync(
+        ResendEmailOtpRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    Task<ApiResponse> VerifyEmailAsync(
+        VerifyEmailOtpRequestDto request,
+        CancellationToken cancellationToken = default);
 }
