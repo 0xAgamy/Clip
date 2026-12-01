@@ -66,7 +66,7 @@ namespace Clips.Api.Controllers
 
 
         [HttpPost("refresh-token")]
-        [Authorize]
+        [AllowAnonymous]
         public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto request,CancellationToken cancellationToken)
         {
             var result=  await _authService.RefreshAccessTokenAsync(request,cancellationToken);
@@ -77,7 +77,7 @@ namespace Clips.Api.Controllers
 
 
         [HttpPost("logout")]
-        [Authorize]
+        [AllowAnonymous]
         public async Task<IActionResult> Logout([FromBody] LogoutRequestDto request, CancellationToken cancellationToken)
         {
             var result= await _authService.LogoutAsync(request,cancellationToken);

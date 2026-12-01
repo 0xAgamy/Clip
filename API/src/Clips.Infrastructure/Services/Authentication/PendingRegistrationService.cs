@@ -316,7 +316,7 @@ public class PendingRegistrationService:IPendingRegistrationService
             
         }
 
-        if(pending.ResendCount >= _PendingRegisterationSettings.MaxOtpAttempts)
+        if(pending.ResendCount >= _PendingRegisterationSettings.MaxOtpResendCount)
             return ApiResponseGeneric<RegisterResponseDto>.Fail("Max resend attempts reached");
         
         var otp= _otpService.GenerateOtp();

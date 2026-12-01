@@ -10,6 +10,7 @@ using Clips.Domain.Models;
 using Clips.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Clips.Infrastructure.Services.Authentication;
 
@@ -21,10 +22,11 @@ public class AuthService : IAuthService
     private readonly IRefreshTokenService _refreshTokenService;
     private readonly IPendingRegistrationService _pendingRegistrationService;
     private readonly IAvatarService _avatarService;
+    private readonly ILogger<AuthService> _logger;
 
     public AuthService(ApplicationDbContext context, UserManager<User> userManager, IJwtService jwtService,
                             IPendingRegistrationService pendingRegistration, IRefreshTokenService refreshTokenService,
-                            IAvatarService avatarService)
+                            IAvatarService avatarService, ILogger<AuthService> logger)
     {
         _context= context;
         _userManager=userManager;
@@ -32,6 +34,7 @@ public class AuthService : IAuthService
         _refreshTokenService=refreshTokenService;
         _pendingRegistrationService=pendingRegistration;
         _avatarService=avatarService;
+        _logger=logger;
     }
 
 
@@ -39,8 +42,9 @@ public class AuthService : IAuthService
     public async Task<ApiResponseGeneric<LoginResponseDto>> LoginAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
     {
         if(string.IsNullOrWhiteSpace(request.Email) ||
-            string.IsNullOrWhiteSpace(request.Password))
-                return ApiResponseGeneric<LoginResponseDto>.Fail("Email & Passwrod are Required");
+            string.IsNullOrWhiteSpace(request.Password) ||
+            string.IsNullOrWhiteSpace(request.DeviceId))
+                return ApiResponseGeneric<LoginResponseDto>.Fail("Email, Password & Device ID are Required");
         
 
         var email= request.Email.Trim();
@@ -60,6 +64,9 @@ public class AuthService : IAuthService
             await _userManager.AccessFailedAsync(user);
             return ApiResponseGeneric<LoginResponseDto>.Fail("Invalid Email or Password");
         }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
+
         if(!user.EmailConfirmed)
             return ApiResponseGeneric<LoginResponseDto>.Fail("Your Email is not Verfied, please verify your email first");
         
@@ -175,17 +182,17 @@ public class AuthService : IAuthService
         {
             try
             {
-                await _avatarService.DeleteAvatarAsync(
+                await _avatarService.DeleteAvatarByKeyAsync(
                     user.AvatarKey,
-                    cancellationToken);
+                    CancellationToken.None);
             }
             catch (Exception ex)
             {
-                // _logger.LogWarning(
-                //     ex,
-                //     "Failed to delete the profile image {ImageKey} of deleted user {UserId}.",
-                //     user.ProfileImageKey,
-                //     userId);
+                _logger.LogWarning(
+                    ex,
+                    "Failed to delete the avatar {AvatarKey} of deleted user {UserId}.",
+                    user.AvatarKey,
+                    userId);
             }
         }
 
@@ -204,13 +211,13 @@ public class AuthService : IAuthService
         }
 
         var rotation= await _refreshTokenService.RotateAsync(request.RefreshToken,cancellationToken);
-        if(rotation .Status== RefreshTokenRotationStatus.Reused || rotation .Status== RefreshTokenRotationStatus.Invalid)
+        if(rotation.Status != RefreshTokenRotationStatus.Rotated || rotation.NewToken is null)
         {
             return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Fail("Invalid or Expired refresh token");
         }
-            
 
-        var user= await _userManager.FindByEmailAsync(rotation.UserId);
+        var newToken = rotation.NewToken;
+        var user= await _userManager.FindByIdAsync(rotation.UserId);
         if(user is null)
         {
             await KillRotatedSessionAsync(rotation,cancellationToken);
@@ -234,8 +241,8 @@ public class AuthService : IAuthService
         {
             AccessToken= accessToken.Token,
             AccessTokenExpiresAtUtc= accessToken.ExpiresAtUtc,
-            RefreshToken=rotation.NewToken!.Token,
-            RefreshTokenExpiresAtUtc=rotation.NewToken!.ExpiresAtUtc
+            RefreshToken=newToken.Token,
+            RefreshTokenExpiresAtUtc=newToken.ExpiresAtUtc
         };
         return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Ok(
             response,
