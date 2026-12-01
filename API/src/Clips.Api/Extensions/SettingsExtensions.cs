@@ -1,0 +1,119 @@
+using Clips.Application.Settings;
+using Microsoft.Extensions.Options;
+
+namespace Clips.Api.Extensions;
+
+public static class SettingsExtensions
+{
+    public static IServiceCollection AddApplicationSettings(this IServiceCollection services)
+    {
+        services.AddPasswordSettings();
+        services.AddAuthSettings();
+        services.AddPendingRegistrationSettings();
+        services.AddEmailSettings();
+
+        return services;
+    }
+
+    private static IServiceCollection AddPasswordSettings(this IServiceCollection services)
+    {
+        services.AddOptions<PasswordSettings>()
+            .BindConfiguration(PasswordSettings.SectionName)
+            .Validate(
+                settings => settings.CodeExpirationMinutes > 0,
+                "PasswordReset:CodeExpirationMinutes must be positive.")
+            .Validate(
+                settings => settings.ResendCooldownSeconds >= 0,
+                "PasswordReset:ResendCooldownSeconds must not be negative.")
+            .Validate(
+                settings => settings.MaxAttempts > 0,
+                "PasswordReset:MaxAttempts must be positive.")
+            .ValidateOnStart();
+
+
+        services.AddSingleton(sp =>
+            sp.GetRequiredService<IOptions<PasswordSettings>>().Value);
+
+        return services;
+    }
+
+    private static IServiceCollection AddAuthSettings(this IServiceCollection services)
+    {
+        services.AddOptions<AuthSettings>()
+            .BindConfiguration(AuthSettings.SectionName)
+            .ValidateOnStart();
+
+        services.AddSingleton(sp =>
+            sp.GetRequiredService<IOptions<AuthSettings>>().Value);
+
+        return services;
+    }
+
+    private static IServiceCollection AddPendingRegistrationSettings(this IServiceCollection services)
+    {
+        services.AddOptions<PendingRegistrationSettings>()
+            .BindConfiguration(PendingRegistrationSettings.SectionName)
+            .Validate(
+                settings => !string.IsNullOrWhiteSpace(settings.OtpHashSecret),
+                "PendingRegistration:OtpHashSecret is required.")
+            .Validate(
+                settings => IsValidOtpHashSecret(settings.OtpHashSecret),
+                "PendingRegistration:OtpHashSecret must be valid Base64 with at least 32 bytes.")
+            .Validate(
+                settings => settings.RegistrationExpirationHours > 0,
+                "PendingRegistration:RegistrationExpirationHours must be positive.")
+            .Validate(
+                settings => settings.OtpLength is >= 4 and <= 8,
+                "PendingRegistration:OtpLength must be between 4 and 8.")
+            .Validate(
+                settings => settings.OtpExpirationMinutes > 0,
+                "PendingRegistration:OtpExpirationMinutes must be positive.")
+            .Validate(
+                settings => settings.OtpResendCooldownSeconds >= 0,
+                "PendingRegistration:OtpResendCooldownSeconds must not be negative.")
+            .Validate(
+                settings => settings.MaxOtpAttempts > 0,
+                "PendingRegistration:MaxOtpAttempts must be positive.")
+            .Validate(
+                settings => settings.MaxOtpResendCount >= 0,
+                "PendingRegistration:MaxOtpResendCount must not be negative.")
+            .ValidateOnStart();
+
+        services.AddSingleton(sp =>
+            sp.GetRequiredService<IOptions<PendingRegistrationSettings>>().Value);
+
+        return services;
+    }
+
+    private static IServiceCollection AddEmailSettings(this IServiceCollection services)
+    {
+        services.AddOptions<EmailSettings>()
+            .BindConfiguration(EmailSettings.SectionName)
+            .Validate(
+                settings =>
+                    !string.IsNullOrWhiteSpace(settings.Host) &&
+                    settings.Port > 0 &&
+                    !string.IsNullOrWhiteSpace(settings.Username) &&
+                    !string.IsNullOrWhiteSpace(settings.Password) &&
+                    !string.IsNullOrWhiteSpace(settings.FromEmail),
+                "Email settings are invalid.")
+            .ValidateOnStart();
+
+        return services;
+    }
+
+    private static bool IsValidOtpHashSecret(string secret)
+    {
+        if (string.IsNullOrWhiteSpace(secret))
+            return false;
+
+        try
+        {
+            return Convert.FromBase64String(secret).Length >= 32;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+}

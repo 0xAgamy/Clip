@@ -1,11 +1,10 @@
 ﻿using Clips.Application.DTOs.Account;
 using Clips.Application.DTOs.Authentication;
 using Clips.Application.Interfaces;
-using Clips.Domain.Models;
+using Clips.Application.Interfaces.Authentication;
+using Clips.Application.models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace Clips.Api.Controllers
@@ -15,9 +14,11 @@ namespace Clips.Api.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
-        public AuthController(IAuthService authService)
+        private readonly IPasswordService _passwordService;
+        public AuthController(IAuthService authService,IPasswordService passwordService)
         {
             _authService=authService;
+            _passwordService=passwordService;
         }
 
 
@@ -62,5 +63,91 @@ namespace Clips.Api.Controllers
                 ? Ok(result)
                 : BadRequest(result); 
         }
+
+
+        [HttpPost("refresh-token")]
+        [Authorize]
+        public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequestDto request,CancellationToken cancellationToken)
+        {
+            var result=  await _authService.RefreshAccessTokenAsync(request,cancellationToken);
+            return result.Success
+                ? Ok(result)
+                : BadRequest(result); 
+        }
+
+
+        [HttpPost("logout")]
+        [Authorize]
+        public async Task<IActionResult> Logout([FromBody] LogoutRequestDto request, CancellationToken cancellationToken)
+        {
+            var result= await _authService.LogoutAsync(request,cancellationToken);
+            return result.Success
+                ? Ok(result)
+                : BadRequest(result);
+        }
+        [HttpPost("logout-all")]
+        [Authorize]
+        public async Task<IActionResult> LogoutAll(CancellationToken cancellationToken)
+        {
+            var userId= User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Unauthorized(ApiResponse.Fail(
+                    "Authenticated user ID is required."));
+            }
+            var result = await _authService.RevokeAllSessionsAsync(
+            userId,
+            cancellationToken);
+
+            return result.Success
+                ? Ok(result)
+                : Unauthorized(result);
+        }
+
+        [HttpDelete("account")]
+        [Authorize]
+        public async Task<IActionResult>DeleteAccount([FromBody] DeleteAccountRequestDto request, CancellationToken cancellationToken)
+        {
+            var userId= User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Unauthorized(ApiResponse.Fail(
+                    "Authenticated user ID is required."));
+            }
+
+            var result = await _authService.DeleteAccountAsync(
+            userId,
+            request,
+            cancellationToken);
+
+            return result.Success
+                ? Ok(result)
+                : Unauthorized(result);
+        }
+
+         [HttpPost("forgot-password")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request,CancellationToken cancellationToken)
+        {
+            var result = await _passwordService.RequestResetAsync(
+                request,
+                cancellationToken);
+
+            return result.Success
+                ? Ok(result)
+                : BadRequest(result);
+        }
+
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> PasswordReset([FromBody] ResetPasswordRequestDto request, CancellationToken cancellationToken)
+        {
+            var result= await _passwordService.ResetPasswordAsync(request,cancellationToken);
+
+            return result.Success
+            ? Ok(result)
+            : BadRequest(result);
+        }
+
     }
 }

@@ -4,7 +4,7 @@ using Clips.Application.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace Clips.Infrastructure.Services;
+namespace Clips.Infrastructure.Services.Storage;
 
 public class S3StorageService : IFileStorageService
 {

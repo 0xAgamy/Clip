@@ -30,6 +30,7 @@ namespace Clips.Infrastructure.Persistence
 
             builder.Entity<RefreshToken>().ToTable("RefreshTokens");      
             builder.Entity<PendingRegisteration>().ToTable("PendingRegisteration");   
+            builder.Entity<PasswordReset>().ToTable("PasswordReset");
 
             // builder.ApplyConfiguration(new FollowMapping());
         }

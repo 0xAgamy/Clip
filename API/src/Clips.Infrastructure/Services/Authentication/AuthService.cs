@@ -3,28 +3,39 @@ using Clips.Application.DTOs.Account;
 using Clips.Application.DTOs.Authentication;
 using Clips.Application.Interfaces;
 using Clips.Application.Interfaces.Authentication;
+using Clips.Application.Interfaces.Storage;
 using Clips.Application.models;
+using Clips.Domain.Enums;
 using Clips.Domain.Models;
+using Clips.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace Clips.Infrastructure.Services.Authentication;
 
 public class AuthService : IAuthService
 {
+    private readonly ApplicationDbContext _context;
     private readonly UserManager<User> _userManager;
     private readonly IJwtService _jwtService;
     private readonly IRefreshTokenService _refreshTokenService;
     private readonly IPendingRegistrationService _pendingRegistrationService;
+    private readonly IAvatarService _avatarService;
 
-    public AuthService(UserManager<User> userManager, IJwtService jwtService,
-                            IPendingRegistrationService pendingRegistration, IRefreshTokenService refreshTokenService)
+    public AuthService(ApplicationDbContext context, UserManager<User> userManager, IJwtService jwtService,
+                            IPendingRegistrationService pendingRegistration, IRefreshTokenService refreshTokenService,
+                            IAvatarService avatarService)
     {
+        _context= context;
         _userManager=userManager;
         _jwtService=jwtService;
         _refreshTokenService=refreshTokenService;
         _pendingRegistrationService=pendingRegistration;
-        
+        _avatarService=avatarService;
     }
+
+
+
     public async Task<ApiResponseGeneric<LoginResponseDto>> LoginAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
     {
         if(string.IsNullOrWhiteSpace(request.Email) ||
@@ -93,6 +104,145 @@ public class AuthService : IAuthService
 
         
     }
+    public async Task<ApiResponse> DeleteAccountAsync(string userId, DeleteAccountRequestDto request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return ApiResponse.Fail("User ID is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Password))
+        {
+            return ApiResponse.Fail(
+                "Password is required to delete the account.");
+        }
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return ApiResponse.Fail("User account was not found.");
+        }
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            return ApiResponse.Fail(
+                "Your account is temporarily locked. Please try again later.");
+        }
+
+        var passwordValid = await _userManager.CheckPasswordAsync(
+            user,
+            request.Password);
+        if (!passwordValid)
+        {
+        
+            await _userManager.AccessFailedAsync(user);
+
+            return ApiResponse.Fail("Incorrect password.");
+        }
+        await _userManager.ResetAccessFailedCountAsync(user);
+
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(cancellationToken);
+        
+        await _context.Set<RefreshToken>()
+            .Where(x => x.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await _context.Set<PasswordReset>()
+            .Where(x => x.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+        
+         if (!string.IsNullOrWhiteSpace(user.Email))
+        {
+            var normalizedEmail = _userManager.NormalizeEmail(user.Email);
+
+            await _context.Set<PendingRegisteration>()
+                .Where(x => x.NormalizedEmail == normalizedEmail)
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+
+        var deleteResult = await _userManager.DeleteAsync(user);
+        if (!deleteResult.Succeeded)
+        {
+            return ApiResponse.Fail(
+                string.Join(
+                    " ",
+                    deleteResult.Errors.Select(x => x.Description)));
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(user.AvatarKey))
+        {
+            try
+            {
+                await _avatarService.DeleteAvatarAsync(
+                    user.AvatarKey,
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                // _logger.LogWarning(
+                //     ex,
+                //     "Failed to delete the profile image {ImageKey} of deleted user {UserId}.",
+                //     user.ProfileImageKey,
+                //     userId);
+            }
+        }
+
+        return ApiResponse.Ok(
+            "Your account has been deleted successfully.");
+
+
+    }
+
+    public async Task<ApiResponseGeneric<RefreshAccessTokenResponseDto>> RefreshAccessTokenAsync(RefreshTokenRequestDto request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+        {
+            return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Fail(
+                "Refresh token is required.");
+        }
+
+        var rotation= await _refreshTokenService.RotateAsync(request.RefreshToken,cancellationToken);
+        if(rotation .Status== RefreshTokenRotationStatus.Reused || rotation .Status== RefreshTokenRotationStatus.Invalid)
+        {
+            return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Fail("Invalid or Expired refresh token");
+        }
+            
+
+        var user= await _userManager.FindByEmailAsync(rotation.UserId);
+        if(user is null)
+        {
+            await KillRotatedSessionAsync(rotation,cancellationToken);
+            return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Fail("User account not found");
+        }
+            
+        if (!user.EmailConfirmed)
+        {
+            await KillRotatedSessionAsync(rotation,cancellationToken);
+            return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Fail("Your email address is not verified.");
+        }
+
+        if(await _userManager.IsLockedOutAsync(user))
+        {
+             await KillRotatedSessionAsync(rotation,cancellationToken);
+              return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Fail(
+                "Your account is temporarily locked.");
+        }
+        var accessToken= await _jwtService.GenerateAccessTokenAsync(user.Id,rotation.DeviceId,cancellationToken);
+        var response= new RefreshAccessTokenResponseDto
+        {
+            AccessToken= accessToken.Token,
+            AccessTokenExpiresAtUtc= accessToken.ExpiresAtUtc,
+            RefreshToken=rotation.NewToken!.Token,
+            RefreshTokenExpiresAtUtc=rotation.NewToken!.ExpiresAtUtc
+        };
+        return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Ok(
+            response,
+            "Access token refreshed successfully.");
+
+
+    }
 
     public Task<ApiResponseGeneric<RegisterResponseDto>> RegisterAsync(RegisterRequestDto request, CancellationToken cancellationToken = default)
     {
@@ -107,6 +257,22 @@ public class AuthService : IAuthService
             cancellationToken);
     }
 
+    public async Task<ApiResponse> RevokeAllSessionsAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return ApiResponse.Fail(
+                "User ID is required.");
+        }
+
+        await _refreshTokenService.RevokeAllAsync(
+            userId,
+            cancellationToken);
+
+        return ApiResponse.Ok(
+            "All sessions have been revoked.");
+    }
+
     public  Task<ApiResponseGeneric<RegisterResponseDto>> SendOtpAsync(SendOtpRequestDto request, CancellationToken cancellationToken = default)
     {
        return   _pendingRegistrationService.ResendOtpAsync(
@@ -119,5 +285,43 @@ public class AuthService : IAuthService
         return _pendingRegistrationService.VerifyEmailAsync(
             request,
             cancellationToken);
+    }
+
+    public async Task<ApiResponse> LogoutAsync(LogoutRequestDto request,CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+        {
+            return ApiResponse.Fail(
+                "Refresh token is required.");
+        }
+
+        var revoked = await _refreshTokenService.RevokeByTokenAsync(
+            request.RefreshToken,
+            cancellationToken);
+
+        return revoked
+            ? ApiResponse.Ok("Logged out successfully.")
+            : ApiResponse.Fail("Session not found or already ended.");
+    }
+
+
+
+
+
+
+
+
+
+
+    private async Task KillRotatedSessionAsync(
+        RefreshTokenRotationResultDto rotation,
+        CancellationToken cancellationToken)
+    {
+        if (rotation.NewToken is not null)
+        {
+            await _refreshTokenService.RevokeByTokenAsync(
+                rotation.NewToken.Token,
+                cancellationToken);
+        }
     }
 }
