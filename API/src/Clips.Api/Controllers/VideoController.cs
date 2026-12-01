@@ -1,86 +1,205 @@
-﻿using Clips.Application.DTOs.Video;
+﻿using System.Security.Claims;
+using Clips.Api.Extensions;
+using Clips.Application.DTOs.Common;
+using Clips.Application.DTOs.Video;
 using Clips.Application.Interfaces;
+using Clips.Application.models;
 using Microsoft.AspNetCore.Authorization;
-
 using Microsoft.AspNetCore.Mvc;
 
-using System.Security.Claims;
+namespace Clips.Api.Controllers;
 
-namespace Clips.Api.Controllers
+[Route("api/videos")]
+[ApiController]
+public class VideoController : ControllerBase
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class VideoController : ControllerBase
+    private readonly IVideoService _videoService;
+
+    public VideoController(IVideoService videoService)
     {
+        _videoService = videoService;
+    }
 
-        private readonly IVideoService _videoService;
-        public VideoController(IVideoService videoService)
+    [HttpGet]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<PagedResult<VideoListItemDto>>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetFeed(
+        [FromQuery] VideoQuery query,
+        CancellationToken cancellationToken)
+    {
+        var result = await _videoService.GetFeedAsync(query, cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpGet("users/{userId}")]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<PagedResult<VideoListItemDto>>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetUserVideos(
+        string userId,
+        [FromQuery] VideoQuery query,
+        CancellationToken cancellationToken)
+    {
+        var result = await _videoService.GetUserVideosAsync(
+            userId,
+            query,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpGet("{publicId:guid}")]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<VideoDetailsDto>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetById(
+        Guid publicId,
+        CancellationToken cancellationToken)
+    {
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var result = await _videoService.GetByIdAsync(
+            publicId,
+            currentUserId,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpGet("{publicId:guid}/related")]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<IReadOnlyList<VideoListItemDto>>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetRelated(
+        Guid publicId,
+        CancellationToken cancellationToken)
+    {
+        var result = await _videoService.GetRelatedAsync(
+            publicId,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpPost("uploads")]
+    [Authorize]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<VideoUploadTicketDto>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> CreateUpload(
+        [FromBody] CreateVideoUploadDto model,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
         {
-        
-            _videoService = videoService;
+            return MissingUserId();
         }
 
-        [HttpGet]
+        var result = await _videoService.CreateUploadAsync(
+            userId,
+            model,
+            cancellationToken);
 
-        public async Task<IActionResult> AllVideos()
+        return result.ToActionResult();
+    }
+
+    [HttpPost("{publicId:guid}/complete")]
+    [Authorize]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<VideoDetailsDto>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CompleteUpload(
+        Guid publicId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
         {
-            var allVideo = await _videoService.GetAllAsync();
-            if (!ModelState.IsValid) return BadRequest("Something bad Happen");
-            
-            return Ok(allVideo);
+            return MissingUserId();
         }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetVideoWithID(int id)
+        var result = await _videoService.CompleteUploadAsync(
+            userId,
+            publicId,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpPut("{publicId:guid}")]
+    [Authorize]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<VideoDetailsDto>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Update(
+        Guid publicId,
+        [FromBody] UpdateVideoDto model,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
         {
-            var video = await _videoService.GetVideoAsync(id);
-            if (video == null) return NotFound("The Video not Exist");
-            
-            return Ok(video);
-        }
-        [HttpGet("user")]
-        [Authorize]
-        public async Task<IActionResult> GetUserVideos()
-        {
-            var userId= User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var UserVideos = await _videoService.GetUserVideosAsync(userId!);
-            
-            return Ok(UserVideos);
-        }
-        
-        [HttpPost]
-        [Authorize]
-        public async Task<IActionResult> UploadVideo([FromForm]UploadVideoDto model)
-        {
-            
-            var userEmail= User.FindFirstValue(ClaimTypes.Email);
-            var video= await _videoService.UploadAsync(model,userEmail!);
-            return Ok(video);
-            
+            return MissingUserId();
         }
 
-        [HttpDelete("{id}")]
-        [Authorize]
-        public async Task<IActionResult> DeleteClip(int id)
+        var result = await _videoService.UpdateAsync(
+            userId,
+            publicId,
+            model,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpDelete("{publicId:guid}")]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(
+        Guid publicId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
         {
-            var userId= User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var clip = await _videoService.DeleteAsync(id,userId!);
-            if (clip == null) return NotFound("The clip not found");           
-            return Ok(clip);
+            return MissingUserId();
         }
 
+        var result = await _videoService.DeleteAsync(
+            userId,
+            publicId,
+            cancellationToken);
 
-        [HttpPut("{id}")]
-        [Authorize]
+        return result.ToActionResult();
+    }
 
-        public async Task<IActionResult> EditClip(int id ,EditVideoDto model)
-        {
-            var userId= User.FindFirstValue(ClaimTypes.NameIdentifier);
+    private bool TryGetUserId(out string userId)
+    {
+        userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        return !string.IsNullOrWhiteSpace(userId);
+    }
 
-            var video = await _videoService.EditAsync(id, userId!, model);
-            if (video == null) return NotFound("The Edited Video Not Found");
-            if (!ModelState.IsValid) return BadRequest("Something bad Happen");        
-            return Ok(video);
-        }
+    private IActionResult MissingUserId()
+    {
+        return Unauthorized(
+            ApiResponse.Fail(
+                "Authenticated user ID is required.",
+                ApiErrorType.Unauthorized));
     }
 }

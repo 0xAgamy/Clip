@@ -6,11 +6,11 @@ namespace Clips.UnitTests.Domain;
 public class VideoTests
 {
     [Fact]
-    public void NewVideo_HasProcessingStatusAndPublicVisibility()
+    public void NewVideo_HasPendingUploadStatusAndPublicVisibility()
     {
         var video = new Video();
 
-        Assert.Equal(VideoStatus.Processing, video.Status);
+        Assert.Equal(VideoStatus.PendingUpload, video.Status);
         Assert.Equal(VideoVisibility.Public, video.Visibility);
     }
 

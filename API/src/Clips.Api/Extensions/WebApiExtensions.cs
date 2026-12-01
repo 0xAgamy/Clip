@@ -1,4 +1,6 @@
+using Clips.Application.models;
 using Clips.Domain.seeder;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Clips.Api.Extensions;
 
@@ -11,6 +13,28 @@ public static class WebApiExtensions
         services.AddSwaggerGen();
         services.AddOpenApi();
         services.AddCors();
+
+        services.Configure<ApiBehaviorOptions>(options =>
+        {
+            options.InvalidModelStateResponseFactory = context =>
+            {
+                var errors = context.ModelState
+                    .Where(entry => entry.Value?.Errors.Count > 0)
+                    .ToDictionary(
+                        entry => entry.Key,
+                        entry => entry.Value!.Errors
+                            .Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage)
+                                ? "Invalid value."
+                                : error.ErrorMessage)
+                            .ToArray());
+
+                return new BadRequestObjectResult(
+                    ApiResponse.Fail(
+                        "Validation failed.",
+                        ApiErrorType.Validation,
+                        errors));
+            };
+        });
 
         return services;
     }

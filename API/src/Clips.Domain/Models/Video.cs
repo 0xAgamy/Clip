@@ -23,7 +23,7 @@ namespace Clips.Domain.Models
 
         public long SizeBytes { get; set; }
 
-        public VideoStatus Status { get; set; } =VideoStatus.Processing;
+        public VideoStatus Status { get; set; } = VideoStatus.PendingUpload;
 
         public VideoVisibility Visibility { get; set; } = VideoVisibility.Public;
 

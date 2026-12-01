@@ -2,7 +2,8 @@ namespace Clips.Domain.Enums;
 
 public enum VideoStatus
 {
-    Processing=1,
-    Ready=2,
-    Failed=3
+    PendingUpload = 0,
+    Processing = 1,
+    Ready = 2,
+    Failed = 3
 }

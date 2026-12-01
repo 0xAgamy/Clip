@@ -11,6 +11,7 @@ public static class SettingsExtensions
         services.AddAuthSettings();
         services.AddPendingRegistrationSettings();
         services.AddEmailSettings();
+        services.AddVideoSettings();
 
         return services;
     }
@@ -100,6 +101,71 @@ public static class SettingsExtensions
             .ValidateOnStart();
 
         return services;
+    }
+
+    private static IServiceCollection AddVideoSettings(this IServiceCollection services)
+    {
+        services.AddOptions<VideoSettings>()
+            .BindConfiguration(VideoSettings.SectionName)
+            .Validate(
+                settings => settings.MaxVideoBytes > 0,
+                "Video:MaxVideoBytes must be positive.")
+            .Validate(
+                settings => settings.MaxThumbnailBytes > 0,
+                "Video:MaxThumbnailBytes must be positive.")
+            .Validate(
+                settings => settings.MaxThumbnailBytes <= settings.MaxVideoBytes,
+                "Video:MaxThumbnailBytes must not exceed Video:MaxVideoBytes.")
+            .Validate(
+                settings =>
+                    settings.VideoContentTypesByExtension is { Count: > 0 } &&
+                    settings.VideoContentTypesByExtension.All(
+                        pair => HasValidExtensionFormat(pair.Key) &&
+                                !string.IsNullOrWhiteSpace(pair.Value)),
+                "Video:VideoContentTypesByExtension must map dot-prefixed extensions to content types.")
+            .Validate(
+                settings =>
+                    settings.ThumbnailContentTypesByExtension is { Count: > 0 } &&
+                    settings.ThumbnailContentTypesByExtension.All(
+                        pair => HasValidExtensionFormat(pair.Key) &&
+                                !string.IsNullOrWhiteSpace(pair.Value)),
+                "Video:ThumbnailContentTypesByExtension must map dot-prefixed extensions to content types.")
+            .Validate(
+                settings => settings.UploadTicketExpiryMinutes > 0,
+                "Video:UploadTicketExpiryMinutes must be positive.")
+            .Validate(
+                settings => settings.PendingUploadExpiryHours > 0,
+                "Video:PendingUploadExpiryHours must be positive.")
+            .Validate(
+                settings => settings.MaxPendingUploadsPerUser > 0,
+                "Video:MaxPendingUploadsPerUser must be positive.")
+            .Validate(
+                settings =>
+                    settings.DefaultPageSize > 0 &&
+                    settings.MaxPageSize >= settings.DefaultPageSize,
+                "Video:MaxPageSize must be greater than or equal to Video:DefaultPageSize.")
+            .Validate(
+                settings => settings.RelatedVideosLimit > 0,
+                "Video:RelatedVideosLimit must be positive.")
+            .Validate(
+                settings => settings.CleanupIntervalSeconds > 0,
+                "Video:CleanupIntervalSeconds must be positive.")
+            .Validate(
+                settings => settings.CleanupBatchSize > 0,
+                "Video:CleanupBatchSize must be positive.")
+            .ValidateOnStart();
+
+        services.AddSingleton(sp =>
+            sp.GetRequiredService<IOptions<VideoSettings>>().Value);
+
+        return services;
+    }
+
+    private static bool HasValidExtensionFormat(string extension)
+    {
+        return !string.IsNullOrWhiteSpace(extension) &&
+               extension.StartsWith('.') &&
+               extension.Length > 1;
     }
 
     private static bool IsValidOtpHashSecret(string secret)
