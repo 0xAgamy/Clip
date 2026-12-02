@@ -1,20 +1,56 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { PagePlaceholderComponent } from '@shared/ui/page-placeholder/page-placeholder.component';
+import { AuthFacade } from '@application/auth/auth.facade';
+import { GamesFacade } from '@application/games/games.facade';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
+
+const SEARCH_DEBOUNCE_MS = 300;
+const SKELETON_ROWS = [0, 1, 2, 3, 4, 5, 6, 7];
 
 @Component({
   selector: 'app-games-page',
   standalone: true,
-  imports: [PagePlaceholderComponent, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <app-page-placeholder
-      eyebrow="Phase 3"
-      title="Game catalog"
-      description="The public catalog will read from GET /api/games and feed the video filters. No hard-coded game list will survive this phase."
-    >
-      <a routerLink="/" class="btn btn-ghost">Back to feed</a>
-    </app-page-placeholder>
-  `,
+  templateUrl: './games-page.component.html',
 })
-export class GamesPageComponent {}
+export class GamesPageComponent {
+  protected readonly games = inject(GamesFacade);
+  protected readonly auth = inject(AuthFacade);
+  protected readonly search = new FormControl('', { nonNullable: true });
+  protected readonly skeletons = SKELETON_ROWS;
+  protected readonly retrying = signal(false);
+
+  constructor() {
+    void this.load();
+
+    this.search.valueChanges
+      .pipe(
+        debounceTime(SEARCH_DEBOUNCE_MS),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => void this.load());
+  }
+
+  protected async retry(): Promise<void> {
+    this.retrying.set(true);
+    await this.load();
+    this.retrying.set(false);
+  }
+
+  private async load(): Promise<void> {
+    try {
+      await this.games.load({ search: this.search.getRawValue() });
+    } catch {
+      // The facade exposes the error message; the page only renders it.
+    }
+  }
+}
