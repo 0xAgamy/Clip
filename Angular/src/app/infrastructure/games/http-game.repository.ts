@@ -8,10 +8,8 @@ import { GameRepository } from '@application/games/ports/game.repository';
 import { PagedResult } from '@domain/common/paged-result';
 import { Game } from '@domain/games/game';
 import { ApiClient } from '@infrastructure/http/api-client';
-import {
-  GameContract,
-  PagedResultContract,
-} from './contracts/game.contracts';
+import { PagedResultContract } from '@infrastructure/http/paged-result.contract';
+import { GameContract } from './contracts/game.contracts';
 import { toGame, toGamePage } from './game.mapper';
 
 @Injectable({ providedIn: 'root' })

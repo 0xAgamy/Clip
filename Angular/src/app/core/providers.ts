@@ -7,11 +7,15 @@ import { AuthTokenStorage } from '@application/auth/ports/auth-token-storage';
 import { DeviceIdentity } from '@application/auth/ports/device-identity';
 import { AuthFacade } from '@application/auth/auth.facade';
 import { GameRepository } from '@application/games/ports/game.repository';
+import { MediaUploader } from '@application/videos/ports/media-uploader';
+import { VideoRepository } from '@application/videos/ports/video.repository';
 import { BrowserDeviceIdentity } from '@infrastructure/auth/browser-device.identity';
 import { HttpAuthRepository } from '@infrastructure/auth/http-auth.repository';
 import { JwtAccessTokenParser } from '@infrastructure/auth/jwt-access-token.parser';
 import { LocalAuthTokenStorage } from '@infrastructure/auth/local-auth-token.storage';
 import { HttpGameRepository } from '@infrastructure/games/http-game.repository';
+import { HttpVideoRepository } from '@infrastructure/videos/http-video.repository';
+import { S3MediaUploader } from '@infrastructure/videos/s3-media-uploader';
 import { environment } from '@env/environment';
 import { authInterceptor } from './http/auth.interceptor';
 import { refreshTokenInterceptor } from './http/refresh-token.interceptor';
@@ -23,6 +27,8 @@ export const appProviders: (Provider | EnvironmentProviders)[] = [
   { provide: DeviceIdentity, useClass: BrowserDeviceIdentity },
   { provide: AccessTokenParser, useClass: JwtAccessTokenParser },
   { provide: GameRepository, useClass: HttpGameRepository },
+  { provide: VideoRepository, useClass: HttpVideoRepository },
+  { provide: MediaUploader, useClass: S3MediaUploader },
   provideHttpClient(withInterceptors([authInterceptor, refreshTokenInterceptor])),
   provideAppInitializer(() => inject(AuthFacade).restoreSession()),
 ];
