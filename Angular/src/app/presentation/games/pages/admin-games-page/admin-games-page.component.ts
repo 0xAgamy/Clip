@@ -33,6 +33,7 @@ export class AdminGamesPageComponent {
   protected readonly notice = signal<string | null>(null);
   protected readonly editingId = signal<number | null>(null);
   protected readonly pendingDeleteId = signal<number | null>(null);
+  protected readonly coverBusyId = signal<number | null>(null);
 
   constructor() {
     void this.loadCatalog();
@@ -72,6 +73,52 @@ export class AdminGamesPageComponent {
     const name = this.editForm.controls.name.getRawValue().trim();
     if (await this.mutate(() => this.games.updateGame(id, { name }), 'Game updated.')) {
       this.cancelEdit();
+    }
+  }
+
+  protected async uploadCover(id: number, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    // Allow picking the same file again after a failure.
+    input.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    this.coverBusyId.set(id);
+    this.formError.set(null);
+    this.notice.set(null);
+
+    try {
+      await this.games.uploadCover(id, file);
+      this.notice.set('Cover image updated.');
+      await this.loadCatalog();
+    } catch (error) {
+      this.formError.set(
+        toUserMessage(error, 'Unable to upload the cover image.'),
+      );
+    } finally {
+      this.coverBusyId.set(null);
+    }
+  }
+
+  protected async removeCover(id: number): Promise<void> {
+    this.coverBusyId.set(id);
+    this.formError.set(null);
+    this.notice.set(null);
+
+    try {
+      await this.games.removeCover(id);
+      this.notice.set('Cover image removed.');
+      await this.loadCatalog();
+    } catch (error) {
+      this.formError.set(
+        toUserMessage(error, 'Unable to remove the cover image.'),
+      );
+    } finally {
+      this.coverBusyId.set(null);
     }
   }
 

@@ -3,8 +3,8 @@
     <span class="badge mb-3">Admin</span>
     <h1 class="section-title">Manage games</h1>
     <p class="muted mt-2 max-w-xl text-sm leading-relaxed">
-      Create, rename, and remove catalog entries. The API rejects a delete while clips are still
-      assigned to that game.
+      Create, rename, and remove catalog entries, and give each game a cover image (JPG, PNG, or
+      WebP up to 5 MB). The API rejects a delete while clips are still assigned to that game.
     </p>
   </header>
 
@@ -97,11 +97,57 @@
                 </div>
               </form>
             } @else {
-              <div class="min-w-0 flex-1">
-                <p class="truncate font-semibold text-white" [title]="game.name">{{ game.name }}</p>
-                <p class="muted text-xs">Game #{{ game.id }}</p>
+              <div class="flex min-w-0 flex-1 items-center gap-3">
+                <span
+                  class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#1b2437]"
+                >
+                  @if (game.coverUrl) {
+                    <img
+                      [src]="game.coverUrl"
+                      [alt]="game.name + ' cover'"
+                      loading="lazy"
+                      class="h-full w-full object-cover"
+                    />
+                  } @else {
+                    <span class="text-lg font-black uppercase text-indigo-300">
+                      {{ game.name.charAt(0) }}
+                    </span>
+                  }
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate font-semibold text-white" [title]="game.name">
+                    {{ game.name }}
+                  </p>
+                  <p class="muted text-xs">
+                    Game #{{ game.id }}
+                    @if (!game.coverUrl) {
+                      <span> &middot; no cover</span>
+                    }
+                  </p>
+                </div>
               </div>
-              <div class="flex flex-wrap gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="btn btn-ghost cursor-pointer px-3 py-1.5 text-xs">
+                  <span class="material-icons text-base">upload</span>
+                  {{ coverBusyId() === game.id ? 'Uploading...' : 'Cover image' }}
+                  <input
+                    type="file"
+                    class="sr-only"
+                    accept="image/jpeg,image/png,image/webp"
+                    [disabled]="coverBusyId() !== null || saving()"
+                    (change)="uploadCover(game.id, $event)"
+                  />
+                </label>
+                @if (game.coverUrl) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost px-3 py-1.5 text-xs"
+                    [disabled]="coverBusyId() !== null || saving()"
+                    (click)="removeCover(game.id)"
+                  >
+                    Remove cover
+                  </button>
+                }
                 @if (pendingDeleteId() === game.id) {
                   <button
                     type="button"

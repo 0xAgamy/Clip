@@ -2,10 +2,12 @@ using Clips.Application.DTOs.Common;
 using Clips.Application.DTOs.Game;
 using Clips.Application.Interfaces;
 using Clips.Application.models;
+using Clips.Application.Settings;
 using Clips.Domain.Models;
 using Clips.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Clips.Infrastructure.Services;
@@ -14,19 +16,23 @@ public class GameService : IGameService
 {
     private const int DefaultPageSize = 50;
     private const int MaxPageSize = 100;
+    private const string CoverFolder = "games";
 
     private readonly ApplicationDbContext _context;
     private readonly IFileStorageService _storage;
     private readonly ILogger<GameService> _logger;
+    private readonly ImageSettings _imageSettings;
 
     public GameService(
         ApplicationDbContext context,
         IFileStorageService storage,
-        ILogger<GameService> logger)
+        ILogger<GameService> logger,
+        IOptions<ImageSettings> imageSettings)
     {
         _context = context;
         _storage = storage;
         _logger = logger;
+        _imageSettings = imageSettings.Value;
     }
 
     public async Task<ApiResponseGeneric<PagedResult<GameDto>>> GetGamesAsync(
@@ -186,6 +192,110 @@ public class GameService : IGameService
             "Game updated.");
     }
 
+    public async Task<ApiResponseGeneric<GameDto>> UpdateCoverAsync(
+        int id,
+        Stream fileStream,
+        string fileName,
+        string contentType,
+        long fileSize,
+        CancellationToken cancellationToken = default)
+    {
+        var game = await _context.Set<Game>()
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        if (game is null)
+        {
+            return Fail<GameDto>("Game not found.", ApiErrorType.NotFound);
+        }
+
+        if (fileStream is null || !fileStream.CanRead)
+        {
+            return Fail<GameDto>("A cover image is required.", ApiErrorType.Validation);
+        }
+
+        if (!TryValidateCover(fileName, contentType, fileSize, out var error))
+        {
+            return Fail<GameDto>(error!, ApiErrorType.Validation);
+        }
+
+        var previousKey = game.CoverKey;
+        string? newKey = null;
+
+        try
+        {
+            newKey = await _storage.UploadAsync(
+                fileStream,
+                fileName,
+                contentType,
+                CoverFolder,
+                cancellationToken);
+
+            game.CoverKey = newKey;
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            game.CoverKey = previousKey;
+
+            if (newKey is not null)
+            {
+                await TryDeleteCoverAsync(newKey);
+            }
+
+            throw;
+        }
+
+        if (!string.IsNullOrWhiteSpace(previousKey))
+        {
+            await TryDeleteCoverAsync(previousKey);
+        }
+
+        _logger.LogInformation(
+            "Updated cover for game {GameId} with name {GameName}.",
+            game.Id,
+            game.Name);
+
+        return ApiResponseGeneric<GameDto>.Ok(
+            await MapAsync(game, cancellationToken),
+            "Game cover updated.");
+    }
+
+    public async Task<ApiResponseGeneric<GameDto>> DeleteCoverAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        var game = await _context.Set<Game>()
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        if (game is null)
+        {
+            return Fail<GameDto>("Game not found.", ApiErrorType.NotFound);
+        }
+
+        var coverKey = game.CoverKey;
+
+        if (string.IsNullOrWhiteSpace(coverKey))
+        {
+            return ApiResponseGeneric<GameDto>.Ok(
+                await MapAsync(game, cancellationToken),
+                "Game has no cover image.");
+        }
+
+        game.CoverKey = null;
+        await _context.SaveChangesAsync(cancellationToken);
+
+        await TryDeleteCoverAsync(coverKey);
+
+        _logger.LogInformation(
+            "Removed cover for game {GameId} with name {GameName}.",
+            game.Id,
+            game.Name);
+
+        return ApiResponseGeneric<GameDto>.Ok(
+            await MapAsync(game, cancellationToken),
+            "Game cover removed.");
+    }
+
     public async Task<ApiResponse> DeleteAsync(
         int id,
         CancellationToken cancellationToken = default)
@@ -245,6 +355,69 @@ public class GameService : IGameService
                     game.CoverKey,
                     cancellationToken)
         };
+    }
+
+    private bool TryValidateCover(
+        string fileName,
+        string contentType,
+        long fileSize,
+        out string? error)
+    {
+        if (fileSize <= 0)
+        {
+            error = "The cover image is empty.";
+            return false;
+        }
+
+        if (fileSize > _imageSettings.MaxFileSizeInBytes)
+        {
+            error =
+                $"The cover image must not exceed " +
+                $"{_imageSettings.MaxFileSizeInBytes / (1024 * 1024)} MB.";
+            return false;
+        }
+
+        var extension = Path.GetExtension(fileName);
+
+        if (string.IsNullOrWhiteSpace(extension) ||
+            !_imageSettings.AllowedExtensions.Contains(
+                extension,
+                StringComparer.OrdinalIgnoreCase))
+        {
+            error =
+                $"Unsupported cover extension '{extension}'. " +
+                $"Allowed: {string.Join(", ", _imageSettings.AllowedExtensions)}.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(contentType) ||
+            !_imageSettings.AllowedContentTypes.Contains(
+                contentType,
+                StringComparer.OrdinalIgnoreCase))
+        {
+            error =
+                $"Unsupported cover content type '{contentType}'. " +
+                $"Allowed: {string.Join(", ", _imageSettings.AllowedContentTypes)}.";
+            return false;
+        }
+
+        error = null;
+        return true;
+    }
+
+    private async Task TryDeleteCoverAsync(string coverKey)
+    {
+        try
+        {
+            await _storage.DeleteAsync(coverKey, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to delete cover object {CoverKey}.",
+                coverKey);
+        }
     }
 
     private static bool TryNormalizeName(

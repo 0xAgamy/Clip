@@ -88,6 +88,58 @@ public class GamesController : ControllerBase
         return result.ToActionResult();
     }
 
+    [HttpPut("{id:int}/cover")]
+    [Authorize(Roles = "ADMIN")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<GameDto>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateCover(
+        int id,
+        IFormFile? cover,
+        CancellationToken cancellationToken)
+    {
+        if (cover is null || cover.Length == 0)
+        {
+            return ApiResponse
+                .Fail("A cover image is required.", ApiErrorType.Validation)
+                .ToActionResult();
+        }
+
+        await using var stream = cover.OpenReadStream();
+
+        var result = await _gameService.UpdateCoverAsync(
+            id,
+            stream,
+            cover.FileName,
+            cover.ContentType,
+            cover.Length,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpDelete("{id:int}/cover")]
+    [Authorize(Roles = "ADMIN")]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<GameDto>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteCover(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var result = await _gameService.DeleteCoverAsync(id, cancellationToken);
+
+        return result.ToActionResult();
+    }
+
     [HttpDelete("{id:int}")]
     [Authorize(Roles = "ADMIN")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]

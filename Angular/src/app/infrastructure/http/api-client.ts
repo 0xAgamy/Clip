@@ -30,6 +30,10 @@ export class ApiClient {
     return this.request(() => this.http.put<ApiEnvelope<T>>(this.url(path), body));
   }
 
+  putForm<T>(path: string, body: FormData): Promise<T> {
+    return this.request(() => this.http.put<ApiEnvelope<T>>(this.url(path), body));
+  }
+
   patch<T>(path: string, body: unknown): Promise<T> {
     return this.request(() => this.http.patch<ApiEnvelope<T>>(this.url(path), body));
   }

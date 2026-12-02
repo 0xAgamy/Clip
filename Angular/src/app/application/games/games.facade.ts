@@ -94,6 +94,18 @@ export class GamesFacade {
     this.invalidate();
   }
 
+  async uploadCover(id: number, file: File): Promise<Game> {
+    const game = await this.repository.updateCover(id, file);
+    this.invalidate();
+    return game;
+  }
+
+  async removeCover(id: number): Promise<Game> {
+    const game = await this.repository.deleteCover(id);
+    this.invalidate();
+    return game;
+  }
+
   private invalidate(): void {
     this.catalog.set(null);
     this.cacheKey = null;

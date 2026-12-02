@@ -48,4 +48,19 @@ export class HttpGameRepository implements GameRepository {
   async delete(id: number): Promise<void> {
     await this.api.delete<null>(`/api/games/${id}`);
   }
+
+  async updateCover(id: number, file: File): Promise<Game> {
+    const form = new FormData();
+    form.append('cover', file, file.name);
+
+    return toGame(
+      await this.api.putForm<GameContract>(`/api/games/${id}/cover`, form),
+    );
+  }
+
+  async deleteCover(id: number): Promise<Game> {
+    return toGame(
+      await this.api.delete<GameContract>(`/api/games/${id}/cover`),
+    );
+  }
 }

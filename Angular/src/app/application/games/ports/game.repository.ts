@@ -16,4 +16,8 @@ export abstract class GameRepository {
   abstract update(id: number, input: UpdateGameInput): Promise<Game>;
 
   abstract delete(id: number): Promise<void>;
+
+  abstract updateCover(id: number, file: File): Promise<Game>;
+
+  abstract deleteCover(id: number): Promise<Game>;
 }

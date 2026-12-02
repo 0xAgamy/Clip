@@ -127,4 +127,6 @@ class FakeGameRepository extends GameRepository {
   create = vi.fn<GameRepository['create']>();
   update = vi.fn<GameRepository['update']>();
   delete = vi.fn<GameRepository['delete']>();
+  updateCover = vi.fn<GameRepository['updateCover']>();
+  deleteCover = vi.fn<GameRepository['deleteCover']>();
 }
