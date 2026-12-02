@@ -1,0 +1,216 @@
+<section class="page-container py-10 sm:py-14">
+  <div class="mx-auto max-w-3xl">
+    <header class="mb-6">
+      <span class="badge mb-3">Upload</span>
+      <h1 class="section-title">Share a clip</h1>
+      <p class="muted mt-2 max-w-xl text-sm leading-relaxed">
+        The video and thumbnail upload straight to object storage with presigned links. The API only
+        records metadata, so large files never pass through it.
+      </p>
+    </header>
+
+    <div class="surface-card p-6 sm:p-8">
+      <app-form-alert [message]="formError()" />
+
+      @if (phase() === 'selecting') {
+        <input
+          #videoInput
+          type="file"
+          accept="video/mp4,video/webm,video/quicktime"
+          class="hidden"
+          (change)="selectVideo($event)"
+        />
+        <div
+          role="button"
+          tabindex="0"
+          (click)="videoInput.click()"
+          (keydown.enter)="videoInput.click()"
+          (keydown.space)="videoInput.click()"
+          (dragover)="onDragOver($event)"
+          (dragleave)="isDragOver.set(false)"
+          (drop)="onDrop($event)"
+          [class]="
+            isDragOver()
+              ? 'flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-indigo-400 bg-indigo-500/10 px-6 py-16 text-center transition'
+              : 'flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-white/20 px-6 py-16 text-center transition duration-300 hover:border-indigo-400 hover:bg-indigo-500/5'
+          "
+        >
+          <span class="material-icons mb-3 text-5xl text-indigo-400">movie</span>
+          <p class="text-lg font-semibold text-white">Click to select or drop a video</p>
+          <p class="muted mt-1 text-sm">MP4, WebM, or MOV up to 500 MB</p>
+        </div>
+        <p class="muted mt-3 text-xs">
+          A thumbnail is captured from the video automatically; you can replace it before publishing.
+        </p>
+      } @else {
+        @if (videoPreviewUrl(); as preview) {
+          <video
+            #videoPlayer
+            [src]="preview"
+            controls
+            playsinline
+            (loadeddata)="onVideoLoaded()"
+            class="mb-6 aspect-video w-full rounded-xl bg-black"
+          ></video>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="grid gap-5 sm:grid-cols-[200px_1fr]">
+            <div>
+              <span class="form-label">Thumbnail</span>
+              <div
+                class="flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-[#1b2437] ring-1 ring-white/10"
+              >
+                @if (thumbnailPreviewUrl(); as thumbnail) {
+                  <img
+                    [src]="thumbnail"
+                    alt="Thumbnail preview"
+                    class="h-full w-full object-cover"
+                  />
+                } @else {
+                  <span class="muted p-3 text-center text-xs">Capturing a frame...</span>
+                }
+              </div>
+
+              <input
+                #thumbnailInput
+                type="file"
+                accept="image/jpeg,image/png"
+                class="hidden"
+                (change)="selectThumbnail($event)"
+              />
+              <div class="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="btn btn-ghost px-3 py-1.5 text-xs"
+                  [disabled]="uploading()"
+                  (click)="thumbnailInput.click()"
+                >
+                  Choose image
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost px-3 py-1.5 text-xs"
+                  [disabled]="uploading()"
+                  (click)="captureThumbnail()"
+                >
+                  Capture frame
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <label class="form-label" for="upload-title">Title</label>
+                <input
+                  id="upload-title"
+                  type="text"
+                  class="input-field"
+                  formControlName="title"
+                  maxlength="200"
+                  placeholder="Give your clip a title"
+                />
+                @if (form.controls.title.touched && form.controls.title.hasError('required')) {
+                  <p class="form-error">Title is required.</p>
+                }
+                @if (form.controls.title.touched && form.controls.title.hasError('maxlength')) {
+                  <p class="form-error">Title must be 200 characters or fewer.</p>
+                }
+              </div>
+
+              <div>
+                <label class="form-label" for="upload-description">Description</label>
+                <textarea
+                  id="upload-description"
+                  rows="3"
+                  class="input-field resize-y"
+                  formControlName="description"
+                  maxlength="5000"
+                  placeholder="What happens in this clip?"
+                ></textarea>
+              </div>
+
+              <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label class="form-label" for="upload-visibility">Visibility</label>
+                  <select
+                    id="upload-visibility"
+                    class="input-field"
+                    formControlName="visibility"
+                  >
+                    <option value="public">Public</option>
+                    <option value="private">Private</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="form-label" for="upload-game">Game</label>
+                  <select id="upload-game" class="input-field" formControlName="gameId">
+                    <option [ngValue]="null">No game</option>
+                    @for (game of games.games(); track game.id) {
+                      <option [ngValue]="game.id">{{ game.name }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          @if (progress(); as uploadProgress) {
+            <div class="mt-6 space-y-3">
+              <div>
+                <div class="mb-1.5 flex justify-between text-xs text-gray-400">
+                  <span>Video</span>
+                  <span>{{ uploadProgress.video }}%</span>
+                </div>
+                <div class="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    class="h-full rounded-full bg-indigo-500 transition-all"
+                    [style.width.%]="uploadProgress.video"
+                  ></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="mb-1.5 flex justify-between text-xs text-gray-400">
+                  <span>Thumbnail</span>
+                  <span>{{ uploadProgress.thumbnail }}%</span>
+                </div>
+                <div class="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    class="h-full rounded-full bg-indigo-500 transition-all"
+                    [style.width.%]="uploadProgress.thumbnail"
+                  ></div>
+                </div>
+              </div>
+
+              <p class="muted text-xs">Total progress: {{ uploadProgress.overall }}%</p>
+            </div>
+          }
+
+          <div class="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <a routerLink="/manage" class="nav-link text-center sm:text-left">Manage my clips</a>
+            <div class="flex flex-col-reverse gap-3 sm:flex-row">
+              @if (uploading()) {
+                <button type="button" class="btn btn-danger" (click)="cancel()">
+                  Cancel upload
+                </button>
+              } @else {
+                <button type="button" class="btn btn-ghost" (click)="back()">
+                  Choose another file
+                </button>
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  [disabled]="!videoFile() || !thumbnailFile()"
+                >
+                  {{ phase() === 'failed' ? 'Try again' : 'Publish clip' }}
+                </button>
+              }
+            </div>
+          </div>
+        </form>
+      }
+    </div>
+  </div>
+</section>
