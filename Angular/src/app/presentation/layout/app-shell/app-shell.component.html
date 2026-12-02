@@ -1,3 +1,5 @@
+<a href="#main" class="skip-link">Skip to content</a>
+
 <header
   id="header"
   class="sticky top-0 z-40 border-b border-white/5 bg-[#161d31]/90 backdrop-blur"
@@ -6,6 +8,7 @@
     <a
       routerLink="/"
       class="flex items-center gap-2 text-2xl font-bold uppercase tracking-[0.2em] text-white"
+      (click)="menuOpen.set(false)"
     >
       <span
         class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500 text-sm font-black tracking-normal text-white"
@@ -14,38 +17,83 @@
       Clip
     </a>
 
-    <ul class="flex flex-1 flex-wrap items-center gap-1">
+    <ul
+      id="primary-nav"
+      [class]="
+        menuOpen()
+          ? 'order-last grid w-full grid-cols-2 gap-1 border-t border-white/5 pt-3 sm:order-none sm:flex sm:flex-1 sm:flex-wrap sm:items-center sm:border-0 sm:pt-0'
+          : 'hidden sm:flex sm:flex-1 sm:flex-wrap sm:items-center sm:gap-1'
+      "
+      (click)="menuOpen.set(false)"
+    >
       <li>
         <a
           routerLink="/"
           routerLinkActive="nav-link-active"
+          #browseLink="routerLinkActive"
           [routerLinkActiveOptions]="{ exact: true }"
-          class="nav-link"
+          class="nav-link block"
+          [attr.aria-current]="browseLink.isActive ? 'page' : null"
           >Browse</a
         >
       </li>
       <li>
-        <a routerLink="/games" routerLinkActive="nav-link-active" class="nav-link">Games</a>
+        <a
+          routerLink="/games"
+          routerLinkActive="nav-link-active"
+          #gamesLink="routerLinkActive"
+          class="nav-link block"
+          [attr.aria-current]="gamesLink.isActive ? 'page' : null"
+          >Games</a
+        >
       </li>
       @if (auth.isAuthenticated()) {
         <li>
-          <a routerLink="/upload" routerLinkActive="nav-link-active" class="nav-link">Upload</a>
+          <a
+            routerLink="/upload"
+            routerLinkActive="nav-link-active"
+            #uploadLink="routerLinkActive"
+            class="nav-link block"
+            [attr.aria-current]="uploadLink.isActive ? 'page' : null"
+            >Upload</a
+          >
         </li>
         <li>
-          <a routerLink="/manage" routerLinkActive="nav-link-active" class="nav-link">Manage</a>
+          <a
+            routerLink="/manage"
+            routerLinkActive="nav-link-active"
+            #manageLink="routerLinkActive"
+            class="nav-link block"
+            [attr.aria-current]="manageLink.isActive ? 'page' : null"
+            >Manage</a
+          >
         </li>
       }
       @if (auth.isAdmin()) {
         <li>
-          <a routerLink="/admin/games" routerLinkActive="nav-link-active" class="nav-link">Admin</a>
+          <a
+            routerLink="/admin/games"
+            routerLinkActive="nav-link-active"
+            #adminLink="routerLinkActive"
+            class="nav-link block"
+            [attr.aria-current]="adminLink.isActive ? 'page' : null"
+            >Admin</a
+          >
         </li>
       }
       <li>
-        <a routerLink="/about" routerLinkActive="nav-link-active" class="nav-link">About</a>
+        <a
+          routerLink="/about"
+          routerLinkActive="nav-link-active"
+          #aboutLink="routerLinkActive"
+          class="nav-link block"
+          [attr.aria-current]="aboutLink.isActive ? 'page' : null"
+          >About</a
+        >
       </li>
     </ul>
 
-    <div class="ml-auto flex items-center gap-2">
+    <div class="ml-auto flex items-center gap-2 sm:ml-0">
       @if (auth.user(); as user) {
         <span
           class="hidden items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 text-sm text-gray-300 sm:flex"
@@ -72,10 +120,21 @@
         </a>
       }
     </div>
+
+    <button
+      type="button"
+      class="nav-link inline-flex items-center justify-center px-2.5 sm:hidden"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="primary-nav"
+      [attr.aria-label]="menuOpen() ? 'Close navigation' : 'Open navigation'"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      <span class="material-icons">{{ menuOpen() ? 'close' : 'menu' }}</span>
+    </button>
   </nav>
 </header>
 
-<main class="min-h-[calc(100vh-8.5rem)]">
+<main id="main" tabindex="-1" class="min-h-[calc(100vh-8.5rem)] outline-none">
   <router-outlet />
 </main>
 
