@@ -15,6 +15,7 @@ import { toUserMessage } from '@application/common/to-user-message';
 import { VideosFacade } from '@application/videos/videos.facade';
 import { VideoCardComponent } from '@presentation/videos/components/video-card/video-card.component';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { formatCount, formatDate, formatDuration } from '../../video-format';
 
 @Component({
@@ -31,6 +32,7 @@ export class VideoDetailPageComponent {
   private readonly auth = inject(AuthFacade);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toast = inject(ToastService);
 
   protected readonly detail = this.videos.detail;
   protected readonly related = this.videos.related;
@@ -77,6 +79,7 @@ export class VideoDetailPageComponent {
 
     try {
       await this.videos.deleteVideo(detail.publicId);
+      this.toast.show('Clip deleted.', 'success');
       await this.router.navigateByUrl('/manage');
     } catch (error) {
       this.actionError.set(toUserMessage(error, 'Unable to delete this clip.'));

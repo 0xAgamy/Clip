@@ -14,6 +14,7 @@ import { GamesFacade } from '@application/games/games.facade';
 import { VideosFacade } from '@application/videos/videos.facade';
 import { VideoVisibility } from '@domain/videos/video-enums';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { formatDuration } from '../../video-format';
 
 @Component({
@@ -29,6 +30,7 @@ export class EditVideoPageComponent {
   private readonly videos = inject(VideosFacade);
   private readonly catalog = inject(GamesFacade);
   private readonly formBuilder = inject(NonNullableFormBuilder);
+  private readonly toast = inject(ToastService);
 
   protected readonly detail = this.videos.detail;
   protected readonly loading = this.videos.detailLoading;
@@ -37,7 +39,6 @@ export class EditVideoPageComponent {
 
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
-  protected readonly notice = signal<string | null>(null);
   protected readonly form = this.formBuilder.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
     description: ['', [Validators.maxLength(5000)]],
@@ -72,7 +73,6 @@ export class EditVideoPageComponent {
     const value = this.form.getRawValue();
     this.saving.set(true);
     this.formError.set(null);
-    this.notice.set(null);
 
     try {
       await this.videos.updateVideo(detail.publicId, {
@@ -82,7 +82,7 @@ export class EditVideoPageComponent {
         gameId: value.gameId,
       });
 
-      this.notice.set('Clip updated.');
+      this.toast.show('Clip updated.', 'success');
       this.form.markAsPristine();
     } catch (error) {
       this.formError.set(toUserMessage(error, 'Unable to update this clip.'));

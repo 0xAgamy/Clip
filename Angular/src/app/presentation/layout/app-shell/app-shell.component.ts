@@ -1,19 +1,23 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  NavigationCancel,
   NavigationEnd,
+  NavigationError,
+  NavigationStart,
   Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
 import { AuthFacade } from '@application/auth/auth.facade';
+import { ToastHostComponent } from '@shared/ui/toast/toast-host.component';
 import { filter } from 'rxjs';
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, ToastHostComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app-shell.component.html',
 })
@@ -22,14 +26,31 @@ export class AppShellComponent {
   private readonly router = inject(Router);
 
   protected readonly menuOpen = signal(false);
+  protected readonly navigating = signal(false);
 
   constructor() {
     this.router.events
       .pipe(
-        filter((event) => event instanceof NavigationEnd),
+        filter(
+          (event) =>
+            event instanceof NavigationStart ||
+            event instanceof NavigationEnd ||
+            event instanceof NavigationCancel ||
+            event instanceof NavigationError,
+        ),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.menuOpen.set(false));
+      .subscribe((event) => {
+        if (event instanceof NavigationStart) {
+          this.navigating.set(true);
+          return;
+        }
+
+        this.navigating.set(false);
+        if (event instanceof NavigationEnd) {
+          this.menuOpen.set(false);
+        }
+      });
   }
 
   protected async logout(): Promise<void> {

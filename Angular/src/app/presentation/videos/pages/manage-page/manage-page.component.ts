@@ -4,6 +4,7 @@ import { AuthFacade } from '@application/auth/auth.facade';
 import { toUserMessage } from '@application/common/to-user-message';
 import { VideosFacade } from '@application/videos/videos.facade';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
+import { ToastService } from '@shared/ui/toast/toast.service';
 import { formatDate, formatDuration } from '../../video-format';
 
 const PAGE_SIZE = 12;
@@ -18,6 +19,7 @@ const PAGE_SIZE = 12;
 export class ManagePageComponent {
   private readonly videos = inject(VideosFacade);
   private readonly auth = inject(AuthFacade);
+  private readonly toast = inject(ToastService);
 
   protected readonly state = this.videos;
   protected readonly page = signal(1);
@@ -25,7 +27,6 @@ export class ManagePageComponent {
   protected readonly pendingDeleteId = signal<string | null>(null);
   protected readonly deletingId = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
-  protected readonly notice = signal<string | null>(null);
 
   protected readonly displayName = computed(
     () => this.auth.user()?.displayName ?? 'you',
@@ -60,12 +61,11 @@ export class ManagePageComponent {
 
     this.deletingId.set(publicId);
     this.actionError.set(null);
-    this.notice.set(null);
 
     try {
       await this.videos.deleteVideo(publicId);
       this.pendingDeleteId.set(null);
-      this.notice.set('Clip deleted.');
+      this.toast.show('Clip deleted.', 'success');
     } catch (error) {
       this.actionError.set(toUserMessage(error, 'Unable to delete this clip.'));
     } finally {

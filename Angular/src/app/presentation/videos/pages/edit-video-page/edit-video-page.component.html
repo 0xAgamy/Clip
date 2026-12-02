@@ -44,7 +44,6 @@
         </div>
 
         <app-form-alert [message]="formError()" />
-        <app-form-alert [message]="notice()" tone="success" />
 
         <form [formGroup]="form" (ngSubmit)="save()" novalidate class="space-y-4">
           <div>

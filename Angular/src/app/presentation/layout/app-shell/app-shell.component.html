@@ -1,5 +1,15 @@
 <a href="#main" class="skip-link">Skip to content</a>
 
+@if (navigating()) {
+  <div
+    class="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-indigo-500/20"
+    role="progressbar"
+    aria-label="Loading page"
+  >
+    <div class="h-full w-full animate-pulse bg-indigo-400"></div>
+  </div>
+}
+
 <header
   id="header"
   class="sticky top-0 z-40 border-b border-white/5 bg-[#161d31]/90 backdrop-blur"
@@ -141,3 +151,5 @@
 <footer class="border-t border-white/5 py-6 text-center text-xs text-gray-500">
   Clips &middot; direct uploads, clean boundaries
 </footer>
+
+<app-toast-host />

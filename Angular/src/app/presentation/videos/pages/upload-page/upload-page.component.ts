@@ -22,6 +22,7 @@ import {
 } from '@application/videos/video-upload.service';
 import { VideoVisibility } from '@domain/videos/video-enums';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
+import { ToastService } from '@shared/ui/toast/toast.service';
 
 type UploadPhase = 'selecting' | 'ready' | 'uploading' | 'failed';
 
@@ -38,6 +39,7 @@ export class UploadPageComponent {
   private readonly router = inject(Router);
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toast = inject(ToastService);
   private readonly videoPlayer = viewChild<ElementRef<HTMLVideoElement>>('videoPlayer');
 
   protected readonly games = this.catalog;
@@ -201,6 +203,7 @@ export class UploadPageComponent {
         },
       );
 
+      this.toast.show('Clip published.', 'success');
       await this.router.navigate(['/videos', detail.publicId]);
     } catch (error) {
       if (error instanceof VideoUploadError && error.kind === 'cancelled') {
