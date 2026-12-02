@@ -1,13 +1,37 @@
 <section class="page-container py-10 sm:py-14">
-  <header class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-    <div>
-      <span class="badge mb-3">Feed</span>
-      <h1 class="section-title">Latest clips</h1>
-      <p class="muted mt-2 max-w-xl text-sm leading-relaxed">
-        Fresh highlights from the community. Filter by game, search titles, and sort the feed.
-      </p>
+  <header class="relative mb-8 overflow-hidden rounded-3xl border border-white/5 bg-[#0b1020]">
+    <video
+      class="absolute inset-0 h-full w-full object-cover opacity-70 motion-reduce:hidden"
+      src="assets/video/hero.webm"
+      autoplay
+      muted
+      loop
+      playsinline
+      preload="metadata"
+      aria-hidden="true"
+      tabindex="-1"
+    ></video>
+    <div
+      class="absolute inset-0 bg-gradient-to-r from-[#0b1020] via-[#0b1020]/85 to-[#0b1020]/25"
+    ></div>
+    <div class="absolute inset-0 bg-gradient-to-t from-[#0b1020] via-transparent to-transparent"></div>
+
+    <div class="relative flex flex-col gap-7 px-6 py-12 sm:px-10 sm:py-16 lg:py-20">
+      <div class="max-w-xl">
+        <span class="badge mb-3">Feed</span>
+        <h1 class="text-3xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl">
+          Latest clips
+        </h1>
+        <p class="mt-3 max-w-lg text-sm leading-relaxed text-gray-300 sm:text-base">
+          Fresh highlights from the community. Filter by game, search titles, and sort the feed.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <a routerLink="/upload" class="btn btn-primary">Upload a clip</a>
+        <a routerLink="/games" class="btn btn-ghost">Browse games</a>
+      </div>
     </div>
-    <a routerLink="/upload" class="btn btn-primary">Upload a clip</a>
   </header>
 
   <div class="surface-card mb-6 flex flex-col gap-4 p-5">
