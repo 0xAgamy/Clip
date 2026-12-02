@@ -69,43 +69,90 @@
       <button type="button" class="btn btn-ghost" (click)="retry()">Try again</button>
     </div>
   } @else if (state.feed(); as feed) {
-    @if (feed.items.length === 0) {
-      <div class="surface-card p-10 text-center">
-        <p class="text-white">No clips match those filters yet.</p>
-        <p class="muted mt-1 text-sm">Try a different search, another game, or be the first to upload.</p>
-        <a routerLink="/upload" class="btn btn-primary mt-6">Upload a clip</a>
-      </div>
-    } @else {
-      <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" [attr.aria-busy]="state.feedLoading()">
-        @for (video of feed.items; track video.publicId) {
-          <li>
-            <app-video-card [video]="video" />
-          </li>
-        }
-      </ul>
+    <div #results class="scroll-mt-24">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-gray-400" aria-live="polite">
+          <span class="font-semibold text-white">{{ feed.totalCount }}</span>
+          {{ feed.totalCount === 1 ? 'clip' : 'clips' }}
+          @if (selectedGame(); as game) {
+            <span>in <span class="font-medium text-indigo-300">{{ game.name }}</span></span>
+          }
+          @if (searchTerm(); as term) {
+            <span>matching <span class="font-medium text-gray-200">"{{ term }}"</span></span>
+          }
+        </p>
 
-      @if (feed.totalPages > 1) {
-        <div class="mt-8 flex items-center justify-between gap-3">
+        @if (hasFilters()) {
           <button
             type="button"
-            class="btn btn-ghost"
-            [disabled]="page() <= 1 || state.feedLoading()"
-            (click)="goToPage(page() - 1)"
+            class="btn btn-ghost px-3 py-1.5 text-xs"
+            (click)="clearFilters()"
           >
-            Previous
+            <span class="material-icons text-base">filter_alt_off</span>
+            Clear filters
           </button>
-          <span class="muted text-sm">Page {{ feed.page }} of {{ feed.totalPages }}</span>
-          <button
-            type="button"
-            class="btn btn-ghost"
-            [disabled]="page() >= feed.totalPages || state.feedLoading()"
-            (click)="goToPage(page() + 1)"
-          >
-            Next
-          </button>
+        }
+      </div>
+
+      @if (state.feedLoading()) {
+        <div
+          class="mb-4 h-1 w-full overflow-hidden rounded-full bg-white/5"
+          role="progressbar"
+          aria-label="Updating clips"
+        >
+          <div class="h-full w-full animate-pulse rounded-full bg-indigo-400"></div>
         </div>
       }
-    }
+
+      @if (feed.items.length === 0) {
+        <div class="surface-card p-10 text-center">
+          <p class="text-white">No clips match those filters yet.</p>
+          <p class="muted mt-1 text-sm">Try a different search, another game, or be the first to upload.</p>
+          <div class="mt-6 flex flex-wrap justify-center gap-3">
+            @if (hasFilters()) {
+              <button type="button" class="btn btn-ghost" (click)="clearFilters()">
+                Clear filters
+              </button>
+            }
+            <a routerLink="/upload" class="btn btn-primary">Upload a clip</a>
+          </div>
+        </div>
+      } @else {
+        <ul
+          class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+          [attr.aria-busy]="state.feedLoading()"
+          [class.opacity-60]="state.feedLoading()"
+        >
+          @for (video of feed.items; track video.publicId) {
+            <li>
+              <app-video-card [video]="video" />
+            </li>
+          }
+        </ul>
+
+        @if (feed.totalPages > 1) {
+          <div class="mt-8 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              class="btn btn-ghost"
+              [disabled]="page() <= 1 || state.feedLoading()"
+              (click)="goToPage(page() - 1)"
+            >
+              Previous
+            </button>
+            <span class="muted text-sm">Page {{ page() }} of {{ feed.totalPages }}</span>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              [disabled]="page() >= feed.totalPages || state.feedLoading()"
+              (click)="goToPage(page() + 1)"
+            >
+              Next
+            </button>
+          </div>
+        }
+      }
+    </div>
   } @else {
     <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
       @for (card of skeletons; track card) {
