@@ -1,0 +1,78 @@
+<app-auth-card
+  title="Verify your email"
+  subtitle="Enter the 6-digit code we sent to your email address. Codes expire after 5 minutes."
+>
+  <app-form-alert [message]="notice()" tone="success" />
+  <app-form-alert [message]="formError()" />
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4" novalidate>
+    <div>
+      <label class="form-label" for="verify-email">Email</label>
+      <input
+        id="verify-email"
+        type="email"
+        class="input-field"
+        formControlName="email"
+        placeholder="you@example.com"
+        autocomplete="email"
+      />
+      @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+        <p class="form-error">Email is required.</p>
+      }
+      @if (form.controls.email.touched && form.controls.email.hasError('email')) {
+        <p class="form-error">Enter a valid email address.</p>
+      }
+    </div>
+
+    <div>
+      <label class="form-label" for="verify-otp">Verification code</label>
+      <input
+        id="verify-otp"
+        type="text"
+        class="input-field tracking-[0.35em]"
+        formControlName="otp"
+        placeholder="000000"
+        inputmode="numeric"
+        maxlength="6"
+        autocomplete="one-time-code"
+      />
+      @if (form.controls.otp.touched && form.controls.otp.hasError('required')) {
+        <p class="form-error">Verification code is required.</p>
+      }
+      @if (form.controls.otp.touched && form.controls.otp.hasError('pattern')) {
+        <p class="form-error">Enter the 6-digit code from your email.</p>
+      }
+    </div>
+
+    <button type="submit" class="btn btn-primary w-full" [disabled]="submitting()">
+      {{ submitting() ? 'Verifying...' : 'Verify email' }}
+    </button>
+  </form>
+
+  <div class="mt-4">
+    <button
+      type="button"
+      class="btn btn-ghost w-full"
+      [disabled]="resending() || cooldownSeconds() > 0"
+      (click)="resend()"
+    >
+      @if (resending()) {
+        Sending a new code...
+      } @else if (cooldownSeconds() > 0) {
+        Resend code in {{ cooldownSeconds() }}s
+      } @else {
+        Resend code
+      }
+    </button>
+  </div>
+
+  <div auth-footer>
+    Already verified?
+    <a
+      routerLink="/auth/login"
+      [queryParams]="authLinksQuery"
+      class="font-medium text-indigo-300 transition hover:text-indigo-200"
+      >Sign in</a
+    >
+  </div>
+</app-auth-card>

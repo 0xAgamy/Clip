@@ -47,12 +47,12 @@ public class PendingRegistrationService:IPendingRegistrationService
         
         if(string.IsNullOrWhiteSpace(request.Email) ||
             string.IsNullOrWhiteSpace(request.Password) ||
-            string.IsNullOrWhiteSpace(request.ConfirmPasswod) ||
+            string.IsNullOrWhiteSpace(request.ConfirmPassword) ||
             string.IsNullOrWhiteSpace(request.UserName)) 
                 return  ApiResponseGeneric<RegisterResponseDto>.Fail("All Regestration Data is Required");
 
 
-        if(!string.Equals(request.Password,request.ConfirmPasswod,StringComparison.Ordinal))
+        if(!string.Equals(request.Password,request.ConfirmPassword,StringComparison.Ordinal))
             return ApiResponseGeneric<RegisterResponseDto>.Fail("Password & Confirm Password does not match");
 
         

@@ -1,0 +1,64 @@
+<app-auth-card
+  title="Welcome back"
+  subtitle="Sign in to upload clips, manage your library, and join the conversation."
+>
+  <app-form-alert [message]="notice()" tone="success" />
+  <app-form-alert [message]="formError()" />
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4" novalidate>
+    <div>
+      <label class="form-label" for="login-email">Email</label>
+      <input
+        id="login-email"
+        type="email"
+        class="input-field"
+        formControlName="email"
+        placeholder="you@example.com"
+        autocomplete="email"
+      />
+      @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+        <p class="form-error">Email is required.</p>
+      }
+      @if (form.controls.email.touched && form.controls.email.hasError('email')) {
+        <p class="form-error">Enter a valid email address.</p>
+      }
+    </div>
+
+    <div>
+      <label class="form-label" for="login-password">Password</label>
+      <input
+        id="login-password"
+        type="password"
+        class="input-field"
+        formControlName="password"
+        placeholder="Your password"
+        autocomplete="current-password"
+      />
+      @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+        <p class="form-error">Password is required.</p>
+      }
+    </div>
+
+    <button type="submit" class="btn btn-primary w-full" [disabled]="submitting()">
+      {{ submitting() ? 'Signing in...' : 'Sign in' }}
+    </button>
+  </form>
+
+  <div auth-footer class="flex flex-wrap items-center justify-between gap-2">
+    <span>
+      New to Clips?
+      <a
+        routerLink="/auth/register"
+        [queryParams]="authLinksQuery"
+        class="font-medium text-indigo-300 transition hover:text-indigo-200"
+        >Create an account</a
+      >
+    </span>
+    <a
+      routerLink="/auth/forgot-password"
+      [queryParams]="authLinksQuery"
+      class="font-medium text-indigo-300 transition hover:text-indigo-200"
+      >Forgot password?</a
+    >
+  </div>
+</app-auth-card>

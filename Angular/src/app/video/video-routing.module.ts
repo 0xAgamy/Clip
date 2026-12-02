@@ -3,7 +3,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { EditComponent } from './edit/edit.component';
 import { ManageComponent } from './manage/manage.component';
 import { UploadComponent } from './upload/upload.component';
-import { authGuard } from '../guards/auth-guard';
+import { authGuard } from '@core/auth/auth.guard';
 
 const routes: Routes = [
   {

@@ -781,7 +781,7 @@ If the rule set grows, add `eslint-plugin-boundaries` or `dependency-cruiser`; d
 These are current API behaviors the frontend must account for:
 
 1. **Numeric enums.** `VideoStatus`, `VideoVisibility`, and `VideoSort` serialize as numbers. Map them at the boundary.
-2. **`RegisterRequestDto` typo.** The backend property is `confirmPasswod`, not `confirmPassword`. The frontend must either mirror the typo or the backend should be corrected before implementation. Recommended: fix the backend property to `ConfirmPassword` and keep the frontend clean.
+2. **`RegisterRequestDto` typo (fixed).** The backend property was renamed from `confirmPasswod` to `ConfirmPassword`; the frontend sends `confirmPassword`.
 3. **Refresh response has no user.** Decode the access token for `userId`, display name, email, and roles after refresh.
 4. **`ApiErrorType` is not serialized.** Derive the error kind from HTTP status.
 5. **`UpdateVideoDto.Visibility` defaults to `Public`.** Always send `visibility` explicitly in update requests.
@@ -809,7 +809,7 @@ These are current API behaviors the frontend must account for:
 
 ## 16. Open questions
 
-1. Should we fix the backend `confirmPasswod` typo now, or mirror it in the frontend contract?
+1. ~~Should we fix the backend `confirmPasswod` typo now, or mirror it in the frontend contract?~~ Resolved: the backend property is now `ConfirmPassword` and the frontend contract matches it.
 2. Should refresh tokens move to an `HttpOnly` cookie now, or defer until after the feature rebuild?
 3. Should the admin game page live at `/admin/games` or inside `/games` with an admin-only section?
 4. Should the frontend expose upload limits through a small public config endpoint, or keep them as versioned constants?

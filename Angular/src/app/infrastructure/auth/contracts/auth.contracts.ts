@@ -22,11 +22,7 @@ export interface RegisterRequestContract {
   readonly userName: string;
   readonly email: string;
   readonly password: string;
-  /**
-   * Mirrors the current backend property name. Once
-   * RegisterRequestDto.ConfirmPasswod is corrected, rename this field too.
-   */
-  readonly confirmPasswod: string;
+  readonly confirmPassword: string;
 }
 
 export interface RegisterResponseContract {

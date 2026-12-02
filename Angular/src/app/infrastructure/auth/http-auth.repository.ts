@@ -30,7 +30,7 @@ export class HttpAuthRepository implements AuthRepository {
       userName: input.userName,
       email: input.email,
       password: input.password,
-      confirmPasswod: input.confirmPassword,
+      confirmPassword: input.confirmPassword,
     });
     return toRegistrationChallenge(contract);
   }
