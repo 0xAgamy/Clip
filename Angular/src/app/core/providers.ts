@@ -6,10 +6,12 @@ import { AuthRepository } from '@application/auth/ports/auth.repository';
 import { AuthTokenStorage } from '@application/auth/ports/auth-token-storage';
 import { DeviceIdentity } from '@application/auth/ports/device-identity';
 import { AuthFacade } from '@application/auth/auth.facade';
+import { GameRepository } from '@application/games/ports/game.repository';
 import { BrowserDeviceIdentity } from '@infrastructure/auth/browser-device.identity';
 import { HttpAuthRepository } from '@infrastructure/auth/http-auth.repository';
 import { JwtAccessTokenParser } from '@infrastructure/auth/jwt-access-token.parser';
 import { LocalAuthTokenStorage } from '@infrastructure/auth/local-auth-token.storage';
+import { HttpGameRepository } from '@infrastructure/games/http-game.repository';
 import { environment } from '@env/environment';
 import { authInterceptor } from './http/auth.interceptor';
 import { refreshTokenInterceptor } from './http/refresh-token.interceptor';
@@ -20,6 +22,7 @@ export const appProviders: (Provider | EnvironmentProviders)[] = [
   { provide: AuthTokenStorage, useClass: LocalAuthTokenStorage },
   { provide: DeviceIdentity, useClass: BrowserDeviceIdentity },
   { provide: AccessTokenParser, useClass: JwtAccessTokenParser },
+  { provide: GameRepository, useClass: HttpGameRepository },
   provideHttpClient(withInterceptors([authInterceptor, refreshTokenInterceptor])),
   provideAppInitializer(() => inject(AuthFacade).restoreSession()),
 ];
