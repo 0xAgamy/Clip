@@ -34,7 +34,6 @@
           ? 'order-last grid w-full grid-cols-2 gap-1 border-t border-white/5 pt-3 sm:order-none sm:flex sm:flex-1 sm:flex-wrap sm:items-center sm:border-0 sm:pt-0'
           : 'hidden sm:flex sm:flex-1 sm:flex-wrap sm:items-center sm:gap-1'
       "
-      (click)="menuOpen.set(false)"
     >
       <li>
         <a
@@ -44,6 +43,7 @@
           [routerLinkActiveOptions]="{ exact: true }"
           class="nav-link block"
           [attr.aria-current]="browseLink.isActive ? 'page' : null"
+          (click)="menuOpen.set(false)"
           >Browse</a
         >
       </li>
@@ -54,6 +54,7 @@
           #gamesLink="routerLinkActive"
           class="nav-link block"
           [attr.aria-current]="gamesLink.isActive ? 'page' : null"
+          (click)="menuOpen.set(false)"
           >Games</a
         >
       </li>
@@ -65,6 +66,7 @@
             #uploadLink="routerLinkActive"
             class="nav-link block"
             [attr.aria-current]="uploadLink.isActive ? 'page' : null"
+            (click)="menuOpen.set(false)"
             >Upload</a
           >
         </li>
@@ -75,6 +77,7 @@
             #manageLink="routerLinkActive"
             class="nav-link block"
             [attr.aria-current]="manageLink.isActive ? 'page' : null"
+            (click)="menuOpen.set(false)"
             >Manage</a
           >
         </li>
@@ -87,6 +90,7 @@
             #adminLink="routerLinkActive"
             class="nav-link block"
             [attr.aria-current]="adminLink.isActive ? 'page' : null"
+            (click)="menuOpen.set(false)"
             >Admin</a
           >
         </li>
@@ -98,6 +102,7 @@
           #aboutLink="routerLinkActive"
           class="nav-link block"
           [attr.aria-current]="aboutLink.isActive ? 'page' : null"
+          (click)="menuOpen.set(false)"
           >About</a
         >
       </li>
