@@ -1,0 +1,84 @@
+<header
+  id="header"
+  class="sticky top-0 z-40 border-b border-white/5 bg-[#161d31]/90 backdrop-blur"
+>
+  <nav class="page-container flex flex-wrap items-center gap-x-4 gap-y-2 py-3 sm:py-4">
+    <a
+      routerLink="/"
+      class="flex items-center gap-2 text-2xl font-bold uppercase tracking-[0.2em] text-white"
+    >
+      <span
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500 text-sm font-black tracking-normal text-white"
+        >C</span
+      >
+      Clip
+    </a>
+
+    <ul class="flex flex-1 flex-wrap items-center gap-1">
+      <li>
+        <a
+          routerLink="/"
+          routerLinkActive="nav-link-active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="nav-link"
+          >Browse</a
+        >
+      </li>
+      <li>
+        <a routerLink="/games" routerLinkActive="nav-link-active" class="nav-link">Games</a>
+      </li>
+      @if (auth.isAuthenticated()) {
+        <li>
+          <a routerLink="/upload" routerLinkActive="nav-link-active" class="nav-link">Upload</a>
+        </li>
+        <li>
+          <a routerLink="/manage" routerLinkActive="nav-link-active" class="nav-link">Manage</a>
+        </li>
+      }
+      @if (auth.isAdmin()) {
+        <li>
+          <a routerLink="/admin/games" routerLinkActive="nav-link-active" class="nav-link">Admin</a>
+        </li>
+      }
+      <li>
+        <a routerLink="/about" routerLinkActive="nav-link-active" class="nav-link">About</a>
+      </li>
+    </ul>
+
+    <div class="ml-auto flex items-center gap-2">
+      @if (auth.user(); as user) {
+        <span
+          class="hidden items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 text-sm text-gray-300 sm:flex"
+        >
+          <span
+            class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-indigo-500 text-xs font-bold uppercase text-white"
+          >
+            {{ user.displayName.charAt(0) }}
+          </span>
+          {{ user.displayName }}
+        </span>
+        <button
+          type="button"
+          class="btn btn-ghost px-3 py-1.5 text-xs"
+          (click)="logout()"
+          title="Sign out"
+        >
+          <span class="material-icons text-base">logout</span>
+          <span class="hidden sm:inline">Sign out</span>
+        </button>
+      } @else {
+        <a routerLink="/auth/login" class="btn btn-primary px-4 py-2 text-xs sm:text-sm">
+          Sign in
+        </a>
+      }
+    </div>
+  </nav>
+</header>
+
+<main class="min-h-[calc(100vh-8.5rem)]">
+  <router-outlet />
+</main>
+
+<footer class="border-t border-white/5 py-6 text-center text-xs text-gray-500">
+  Clips &middot; direct uploads, clean boundaries
+</footer>

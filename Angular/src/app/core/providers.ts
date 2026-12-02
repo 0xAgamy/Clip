@@ -1,0 +1,25 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { inject, provideAppInitializer, type EnvironmentProviders, type Provider } from '@angular/core';
+import { API_BASE_URL } from '@application/common/api-base-url.token';
+import { AccessTokenParser } from '@application/auth/ports/access-token.parser';
+import { AuthRepository } from '@application/auth/ports/auth.repository';
+import { AuthTokenStorage } from '@application/auth/ports/auth-token-storage';
+import { DeviceIdentity } from '@application/auth/ports/device-identity';
+import { AuthFacade } from '@application/auth/auth.facade';
+import { BrowserDeviceIdentity } from '@infrastructure/auth/browser-device.identity';
+import { HttpAuthRepository } from '@infrastructure/auth/http-auth.repository';
+import { JwtAccessTokenParser } from '@infrastructure/auth/jwt-access-token.parser';
+import { LocalAuthTokenStorage } from '@infrastructure/auth/local-auth-token.storage';
+import { environment } from '@env/environment';
+import { authInterceptor } from './http/auth.interceptor';
+import { refreshTokenInterceptor } from './http/refresh-token.interceptor';
+
+export const appProviders: (Provider | EnvironmentProviders)[] = [
+  { provide: API_BASE_URL, useValue: environment.apiBaseUrl },
+  { provide: AuthRepository, useClass: HttpAuthRepository },
+  { provide: AuthTokenStorage, useClass: LocalAuthTokenStorage },
+  { provide: DeviceIdentity, useClass: BrowserDeviceIdentity },
+  { provide: AccessTokenParser, useClass: JwtAccessTokenParser },
+  provideHttpClient(withInterceptors([authInterceptor, refreshTokenInterceptor])),
+  provideAppInitializer(() => inject(AuthFacade).restoreSession()),
+];
