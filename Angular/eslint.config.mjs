@@ -42,4 +42,114 @@ export default tseslint.config(
       '@angular-eslint/template/label-has-associated-control': 'warn',
     },
   },
+  {
+    files: ['src/app/domain/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@angular/*'],
+              message: 'The domain layer must stay framework-free.',
+            },
+            {
+              group: [
+                '@application/*',
+                '@infrastructure/*',
+                '@presentation/*',
+                '@core/*',
+                '@shared/*',
+                '@env/*',
+              ],
+              message: 'Domain must not depend on outer layers.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/app/application/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@angular/common/http', '@angular/router', '@angular/forms'],
+              message:
+                'Application facades must not depend on transport, routing, or forms.',
+            },
+            {
+              group: [
+                '@infrastructure/*',
+                '@presentation/*',
+                '@core/*',
+                '@shared/*',
+                '@env/*',
+              ],
+              message: 'Application depends only on domain and application contracts.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/app/infrastructure/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@presentation/*', '@core/*'],
+              message:
+                'Infrastructure is wired by core; it must not depend on presentation or core.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/app/presentation/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@infrastructure/*'],
+              message:
+                'Presentation must call application facades, not infrastructure adapters.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/app/shared/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@domain/*',
+                '@application/*',
+                '@infrastructure/*',
+                '@presentation/*',
+                '@core/*',
+              ],
+              message: 'Shared UI must not depend on application layers.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );
