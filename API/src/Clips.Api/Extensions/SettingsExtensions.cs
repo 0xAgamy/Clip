@@ -12,6 +12,29 @@ public static class SettingsExtensions
         services.AddPendingRegistrationSettings();
         services.AddEmailSettings();
         services.AddVideoSettings();
+        services.AddAdminSeedSettings();
+
+        return services;
+    }
+
+    private static IServiceCollection AddAdminSeedSettings(this IServiceCollection services)
+    {
+        services.AddOptions<AdminSeedSettings>()
+            .BindConfiguration(AdminSeedSettings.SectionName)
+            .Validate(
+                settings => !string.IsNullOrWhiteSpace(settings.Email),
+                "AdminSeed:Email is required.")
+            .Validate(
+                settings => !string.IsNullOrWhiteSpace(settings.Password) &&
+                            settings.Password.Length >= 6,
+                "AdminSeed:Password must be at least 6 characters.")
+            .Validate(
+                settings => !string.IsNullOrWhiteSpace(settings.DisplayName),
+                "AdminSeed:DisplayName is required.")
+            .ValidateOnStart();
+
+        services.AddSingleton(sp =>
+            sp.GetRequiredService<IOptions<AdminSeedSettings>>().Value);
 
         return services;
     }

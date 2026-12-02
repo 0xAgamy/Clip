@@ -12,6 +12,8 @@ The repository contains an Angular 22 frontend (`Angular/`) and an ASP.NET Core 
 - JWT authentication with refresh
 - Video upload (MP4, WebM, MOV) with a thumbnail generated in the browser
 - Browse all clips, a single clip, and the signed-in user's clips
+- Filter clips by game and manage the game catalog through admin-only endpoints
+- Bootstrap an admin account and a starter game catalog on startup
 - Edit a clip title and delete clips (owner only)
 - Videos and thumbnails stored in MinIO and delivered through presigned URLs
 - Swagger UI in the Development environment
@@ -53,8 +55,8 @@ committed), so a fresh clone must create these files:
 | `API/Env/.env.postgres` | `API/Env/.env.postgres.example` |
 | `API/Env/.env.minio` | `API/Env/.env copy.example` |
 
-`config.json` has four sections. The values below match the local Docker stack; replace the
-secrets with your own.
+`config.json` has several configuration sections. The values below match the local Docker stack;
+replace the secrets with your own.
 
 ```json
 {
@@ -78,10 +80,17 @@ secrets with your own.
   },
   "Cors": {
     "AllowedOrigins": ["http://localhost:4200"]
+  },
+  "AdminSeed": {
+    "Email": "admin@example.com",
+    "Password": "<at least 6 characters>",
+    "DisplayName": "Platform Admin"
   }
 }
 ```
 
+- The admin account is created on first startup if it does not exist. The password is
+  only used at creation time; changing it in config later does not reset an existing account.
 - The PostgreSQL user/password/database must match `API/Env/.env.postgres`.
 - The S3 access/secret keys are the MinIO root credentials from `API/Env/.env.minio`.
 - `UseHttp` is `true` because the local MinIO has no TLS; `ForcePathStyle` is required for MinIO.

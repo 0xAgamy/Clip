@@ -1,5 +1,6 @@
 using Clips.Application.models;
 using Clips.Domain.seeder;
+using Clips.Infrastructure.Persistence.Seeders;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clips.Api.Extensions;
@@ -42,6 +43,16 @@ public static class WebApiExtensions
     public static async Task SeedRolesAsync(this WebApplication app)
     {
         await RoleSeeder.SeedRolesAsync(app.Services);
+    }
+
+    public static async Task SeedAdminAsync(this WebApplication app)
+    {
+        await AdminUserSeeder.SeedAsync(app.Services);
+    }
+
+    public static async Task SeedGamesAsync(this WebApplication app)
+    {
+        await GameSeeder.SeedAsync(app.Services);
     }
 
     public static WebApplication UseApiPipeline(this WebApplication app)

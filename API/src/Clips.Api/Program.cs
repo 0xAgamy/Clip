@@ -14,6 +14,8 @@ builder.Services
 var app = builder.Build();
 
 await app.SeedRolesAsync();
+await app.SeedAdminAsync();
+await app.SeedGamesAsync();
 app.UseApiPipeline();
 
 app.Run();

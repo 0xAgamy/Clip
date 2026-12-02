@@ -19,5 +19,10 @@
   },
   "Cors": {
     "AllowedOrigins": ["http://localhost:4200"]
+  },
+  "AdminSeed": {
+    "Email": "admin@example.com",
+    "Password": "change-this-password",
+    "DisplayName": "Platform Admin"
   }
 }
