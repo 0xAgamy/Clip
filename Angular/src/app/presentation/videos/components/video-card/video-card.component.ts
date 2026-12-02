@@ -1,0 +1,82 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { VideoSummary } from '@domain/videos/video-summary';
+import { formatCount, formatDate, formatDuration } from '../../video-format';
+
+@Component({
+  selector: 'app-video-card',
+  standalone: true,
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <a
+      [routerLink]="['/videos', video().publicId]"
+      class="group flex h-full flex-col overflow-hidden rounded-2xl bg-[#1e2638] ring-1 ring-white/5 transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-indigo-500/10 hover:ring-indigo-400/40"
+    >
+      <div class="relative aspect-video overflow-hidden bg-[#131a29]">
+        @if (video().thumbnailUrl) {
+          <img
+            class="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-110"
+            [src]="video().thumbnailUrl"
+            [alt]="video().title"
+            loading="lazy"
+          />
+        } @else {
+          <span class="flex h-full items-center justify-center text-gray-600">
+            <span class="material-icons text-4xl">movie</span>
+          </span>
+        }
+
+        <div
+          class="absolute inset-0 bg-gradient-to-t from-[#0b1020] via-[#0b1020]/20 to-transparent"
+        ></div>
+
+        <span class="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">
+          {{ duration() }}
+        </span>
+
+        <span class="absolute inset-0 flex items-center justify-center">
+          <span
+            class="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white opacity-0 ring-1 ring-white/30 backdrop-blur-md transition duration-300 group-hover:bg-indigo-500 group-hover:opacity-100"
+          >
+            <span class="material-icons">play_arrow</span>
+          </span>
+        </span>
+      </div>
+
+      <div class="flex flex-1 flex-col gap-3 p-4">
+        <h2
+          class="line-clamp-2 text-sm font-semibold leading-snug text-white transition-colors group-hover:text-indigo-300"
+        >
+          {{ video().title }}
+        </h2>
+
+        <div class="mt-auto flex items-center gap-2 text-xs text-gray-400">
+          <span
+            class="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-indigo-500/20 text-[11px] font-bold uppercase text-indigo-300"
+          >
+            {{ initial() }}
+          </span>
+          <span class="truncate">{{ video().ownerDisplayName }}</span>
+          <span class="ml-auto flex-none">{{ created() }}</span>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs text-gray-500">
+          <span>{{ views() }} views</span>
+          <span>{{ likes() }} likes</span>
+        </div>
+      </div>
+    </a>
+  `,
+})
+export class VideoCardComponent {
+  readonly video = input.required<VideoSummary>();
+
+  protected readonly duration = computed(() => formatDuration(this.video().durationSeconds));
+  protected readonly created = computed(() => formatDate(this.video().createdAt));
+  protected readonly views = computed(() => formatCount(this.video().viewCount));
+  protected readonly likes = computed(() => formatCount(this.video().likeCount));
+  protected readonly initial = computed(
+    () => this.video().ownerDisplayName.charAt(0) || '?',
+  );
+}

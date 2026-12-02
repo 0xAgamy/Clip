@@ -1,0 +1,92 @@
+<section class="page-container py-10 sm:py-14">
+  <header class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <span class="badge mb-3">Feed</span>
+      <h1 class="section-title">Latest clips</h1>
+      <p class="muted mt-2 max-w-xl text-sm leading-relaxed">
+        Fresh highlights from the community. Filter by game, search titles, and sort the feed.
+      </p>
+    </div>
+    <a routerLink="/upload" class="btn btn-primary">Upload a clip</a>
+  </header>
+
+  <div class="surface-card mb-6 flex flex-col gap-4 p-5">
+    <div class="flex flex-col gap-3 sm:flex-row">
+      <label class="flex-1">
+        <span class="form-label">Search clips</span>
+        <input
+          type="search"
+          class="input-field"
+          [formControl]="filters.controls.search"
+          placeholder="Search by title"
+          autocomplete="off"
+        />
+      </label>
+      <label class="sm:w-52">
+        <span class="form-label">Sort</span>
+        <select class="input-field" [formControl]="filters.controls.sort">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <app-game-filter
+      [games]="games.games()"
+      [selectedId]="selectedGameId()"
+      (selectionChange)="applyGameFilter($event)"
+    />
+  </div>
+
+  @if (state.feedError(); as error) {
+    <div class="surface-card flex flex-col items-center gap-4 p-10 text-center">
+      <p class="text-sm text-red-300">{{ error }}</p>
+      <button type="button" class="btn btn-ghost" (click)="retry()">Try again</button>
+    </div>
+  } @else if (state.feed(); as feed) {
+    @if (feed.items.length === 0) {
+      <div class="surface-card p-10 text-center">
+        <p class="text-white">No clips match those filters yet.</p>
+        <p class="muted mt-1 text-sm">Try a different search, another game, or be the first to upload.</p>
+        <a routerLink="/upload" class="btn btn-primary mt-6">Upload a clip</a>
+      </div>
+    } @else {
+      <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" [attr.aria-busy]="state.feedLoading()">
+        @for (video of feed.items; track video.publicId) {
+          <li>
+            <app-video-card [video]="video" />
+          </li>
+        }
+      </ul>
+
+      @if (feed.totalPages > 1) {
+        <div class="mt-8 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            [disabled]="page() <= 1 || state.feedLoading()"
+            (click)="goToPage(page() - 1)"
+          >
+            Previous
+          </button>
+          <span class="muted text-sm">Page {{ feed.page }} of {{ feed.totalPages }}</span>
+          <button
+            type="button"
+            class="btn btn-ghost"
+            [disabled]="page() >= feed.totalPages || state.feedLoading()"
+            (click)="goToPage(page() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      }
+    }
+  } @else {
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+      @for (card of skeletons; track card) {
+        <div class="surface-card h-64 animate-pulse"></div>
+      }
+    </div>
+  }
+</section>
