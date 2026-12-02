@@ -1,0 +1,130 @@
+import { TestBed } from '@angular/core/testing';
+import { ApiError } from '@application/common/api-error';
+import { PagedResult } from '@domain/common/paged-result';
+import { Game } from '@domain/games/game';
+import { GameRepository } from './ports/game.repository';
+import { GamesFacade } from './games.facade';
+
+describe('GamesFacade', () => {
+  let facade: GamesFacade;
+  let repository: FakeGameRepository;
+
+  beforeEach(() => {
+    repository = new FakeGameRepository();
+
+    TestBed.configureTestingModule({
+      providers: [{ provide: GameRepository, useValue: repository }],
+    });
+
+    facade = TestBed.inject(GamesFacade);
+  });
+
+  it('normalizes the query and caches the catalog per search', async () => {
+    repository.getGames.mockResolvedValue(page([game(1, 'Halo')]));
+
+    await facade.load({ search: '  Halo  ' });
+    await facade.load({ search: 'Halo' });
+
+    expect(repository.getGames).toHaveBeenCalledTimes(1);
+    expect(repository.getGames).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 100,
+      search: 'Halo',
+    });
+    expect(facade.games().map((item) => item.name)).toEqual(['Halo']);
+    expect(facade.totalCount()).toBe(1);
+  });
+
+  it('refetches when the search changes', async () => {
+    repository.getGames
+      .mockResolvedValueOnce(page([game(1, 'Halo')]))
+      .mockResolvedValueOnce(page([game(2, 'Quake')]));
+
+    await facade.load({ search: 'Halo' });
+    await facade.load({ search: 'Quake' });
+
+    expect(repository.getGames).toHaveBeenCalledTimes(2);
+    expect(facade.games().map((item) => item.name)).toEqual(['Quake']);
+  });
+
+  it('ignores a stale search response that resolves out of order', async () => {
+    const slow = deferred<PagedResult<Game>>();
+    const fast = deferred<PagedResult<Game>>();
+    repository.getGames.mockReturnValueOnce(slow.promise).mockReturnValueOnce(fast.promise);
+
+    const first = facade.load({ search: 'old' });
+    const second = facade.load({ search: 'new' });
+
+    fast.resolve(page([game(2, 'Quake')]));
+    await second;
+    slow.resolve(page([game(1, 'Halo')]));
+    await first;
+
+    expect(facade.games().map((item) => item.name)).toEqual(['Quake']);
+    expect(facade.loading()).toBe(false);
+  });
+
+  it('surfaces an API message and rethrows when the catalog fails', async () => {
+    const error = new ApiError(500, 'Catalog is down');
+    repository.getGames.mockRejectedValue(error);
+
+    await expect(facade.load()).rejects.toBe(error);
+
+    expect(facade.error()).toBe('Catalog is down');
+    expect(facade.loading()).toBe(false);
+  });
+
+  it('invalidates the cache after a mutation so the next read is fresh', async () => {
+    repository.getGames
+      .mockResolvedValueOnce(page([game(1, 'Halo')]))
+      .mockResolvedValueOnce(page([game(1, 'Halo'), game(2, 'Quake')]));
+    repository.create.mockResolvedValue(game(2, 'Quake'));
+
+    await facade.load();
+    await facade.createGame({ name: 'Quake' });
+    await facade.load();
+
+    expect(repository.getGames).toHaveBeenCalledTimes(2);
+    expect(facade.games()).toHaveLength(2);
+  });
+
+  it('finds a loaded game by id and returns null otherwise', async () => {
+    repository.getGames.mockResolvedValue(page([game(1, 'Halo')]));
+    await facade.load();
+
+    expect(facade.findById(1)?.name).toBe('Halo');
+    expect(facade.findById(null)).toBeNull();
+    expect(facade.findById(99)).toBeNull();
+  });
+});
+
+function game(id: number, name: string): Game {
+  return { id, name, coverUrl: null };
+}
+
+function page(items: readonly Game[]): PagedResult<Game> {
+  return {
+    items,
+    page: 1,
+    pageSize: 100,
+    totalCount: items.length,
+    totalPages: 1,
+  };
+}
+
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+
+  return { promise, resolve };
+}
+
+class FakeGameRepository extends GameRepository {
+  getGames = vi.fn<GameRepository['getGames']>();
+  getById = vi.fn<GameRepository['getById']>();
+  create = vi.fn<GameRepository['create']>();
+  update = vi.fn<GameRepository['update']>();
+  delete = vi.fn<GameRepository['delete']>();
+}
