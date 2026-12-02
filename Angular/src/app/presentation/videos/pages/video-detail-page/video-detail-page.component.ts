@@ -16,7 +16,12 @@ import { VideosFacade } from '@application/videos/videos.facade';
 import { VideoCardComponent } from '@presentation/videos/components/video-card/video-card.component';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
 import { ToastService } from '@shared/ui/toast/toast.service';
-import { formatCount, formatDate, formatDuration } from '../../video-format';
+import {
+  formatCount,
+  formatDate,
+  formatDuration,
+  formatRelativeDate,
+} from '../../video-format';
 
 @Component({
   selector: 'app-video-detail-page',
@@ -49,6 +54,10 @@ export class VideoDetailPageComponent {
   );
   protected readonly created = computed(() => {
     const detail = this.detail();
+    return detail === null ? '' : formatRelativeDate(detail.createdAt);
+  });
+  protected readonly createdTitle = computed(() => {
+    const detail = this.detail();
     return detail === null ? '' : formatDate(detail.createdAt);
   });
   protected readonly views = computed(() =>
@@ -66,6 +75,15 @@ export class VideoDetailPageComponent {
     });
 
     this.destroyRef.onDestroy(() => this.videos.clearDetail());
+  }
+
+  protected async copyLink(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      this.toast.show('Link copied.', 'success');
+    } catch {
+      this.toast.show('Could not copy the link.', 'error');
+    }
   }
 
   protected async confirmDelete(): Promise<void> {

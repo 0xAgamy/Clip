@@ -5,7 +5,7 @@ import { toUserMessage } from '@application/common/to-user-message';
 import { VideosFacade } from '@application/videos/videos.facade';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
 import { ToastService } from '@shared/ui/toast/toast.service';
-import { formatDate, formatDuration } from '../../video-format';
+import { formatDuration, formatRelativeDate } from '../../video-format';
 
 const PAGE_SIZE = 12;
 
@@ -41,7 +41,7 @@ export class ManagePageComponent {
   }
 
   protected created(date: Date): string {
-    return formatDate(date);
+    return formatRelativeDate(date);
   }
 
   protected goToPage(page: number): void {

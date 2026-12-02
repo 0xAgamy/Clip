@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VideoSummary } from '@domain/videos/video-summary';
-import { formatCount, formatDate, formatDuration } from '../../video-format';
+import {
+  formatCount,
+  formatDate,
+  formatDuration,
+  formatRelativeDate,
+} from '../../video-format';
 
 @Component({
   selector: 'app-video-card',
@@ -58,7 +63,7 @@ import { formatCount, formatDate, formatDuration } from '../../video-format';
             {{ initial() }}
           </span>
           <span class="truncate">{{ video().ownerDisplayName }}</span>
-          <span class="ml-auto flex-none">{{ created() }}</span>
+          <span class="ml-auto flex-none" [title]="createdTitle()">{{ created() }}</span>
         </div>
 
         <div class="flex items-center gap-3 text-xs text-gray-500">
@@ -73,7 +78,8 @@ export class VideoCardComponent {
   readonly video = input.required<VideoSummary>();
 
   protected readonly duration = computed(() => formatDuration(this.video().durationSeconds));
-  protected readonly created = computed(() => formatDate(this.video().createdAt));
+  protected readonly created = computed(() => formatRelativeDate(this.video().createdAt));
+  protected readonly createdTitle = computed(() => formatDate(this.video().createdAt));
   protected readonly views = computed(() => formatCount(this.video().viewCount));
   protected readonly likes = computed(() => formatCount(this.video().likeCount));
   protected readonly initial = computed(
