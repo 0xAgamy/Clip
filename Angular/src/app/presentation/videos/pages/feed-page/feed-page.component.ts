@@ -12,7 +12,7 @@ import { VideosFacade } from '@application/videos/videos.facade';
 import { VideoSort } from '@domain/videos/video-enums';
 import { GameFilterComponent } from '@presentation/videos/components/game-filter/game-filter.component';
 import { VideoCardComponent } from '@presentation/videos/components/video-card/video-card.component';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 
 const PAGE_SIZE = 12;
 const SKELETON_CARDS = [0, 1, 2, 3, 4, 5];
@@ -56,7 +56,18 @@ export class FeedPageComponent {
 
   constructor() {
     void this.loadCatalog();
-    void this.reload();
+
+    this.route.queryParamMap
+      .pipe(
+        map((params) => readGameId(params.get('gameId'))),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((gameId) => {
+        this.selectedGameId.set(gameId);
+        this.page.set(1);
+        void this.reload();
+      });
 
     this.filters.controls.search.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
@@ -83,8 +94,6 @@ export class FeedPageComponent {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
-
-    void this.reload();
   }
 
   protected goToPage(page: number): void {

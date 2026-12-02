@@ -58,7 +58,14 @@
           <span class="text-gray-600">&middot;</span>
           <span>{{ duration() }}</span>
           @if (video.game; as game) {
-            <span class="badge ml-1">{{ game.name }}</span>
+            <a
+              [routerLink]="['/']"
+              [queryParams]="{ gameId: game.id }"
+              class="badge ml-1 hover:text-white"
+              [attr.aria-label]="'Browse clips for ' + game.name"
+            >
+              {{ game.name }}
+            </a>
           }
         </div>
 

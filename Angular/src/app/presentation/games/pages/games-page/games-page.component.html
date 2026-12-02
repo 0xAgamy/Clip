@@ -59,25 +59,41 @@
   } @else {
     <ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
       @for (game of games.games(); track game.id) {
-        <li class="surface-card overflow-hidden">
-          <div class="flex h-32 items-center justify-center bg-[#1b2437]">
-            @if (game.coverUrl) {
-              <img
-                [src]="game.coverUrl"
-                [alt]="game.name + ' cover'"
-                loading="lazy"
-                class="h-full w-full object-cover"
-              />
-            } @else {
-              <span class="text-3xl font-black uppercase text-indigo-300">
-                {{ game.name.charAt(0) }}
+        <li>
+          <a
+            routerLink="/"
+            [queryParams]="{ gameId: game.id }"
+            class="surface-card group block overflow-hidden transition hover:border-indigo-400/60"
+            [attr.aria-label]="'Browse clips for ' + game.name"
+          >
+            <div class="flex h-32 items-center justify-center bg-[#1b2437]">
+              @if (game.coverUrl) {
+                <img
+                  [src]="game.coverUrl"
+                  [alt]="game.name + ' cover'"
+                  loading="lazy"
+                  class="h-full w-full object-cover"
+                />
+              } @else {
+                <span class="text-3xl font-black uppercase text-indigo-300">
+                  {{ game.name.charAt(0) }}
+                </span>
+              }
+            </div>
+            <div class="flex items-center justify-between gap-3 p-4">
+              <div class="min-w-0">
+                <p class="truncate font-semibold text-white" [title]="game.name">
+                  {{ game.name }}
+                </p>
+                <p class="muted mt-1 text-xs">Game #{{ game.id }}</p>
+              </div>
+              <span
+                class="shrink-0 text-xs font-semibold text-indigo-300 group-hover:text-indigo-200"
+              >
+                Clips &rarr;
               </span>
-            }
-          </div>
-          <div class="p-4">
-            <p class="truncate font-semibold text-white" [title]="game.name">{{ game.name }}</p>
-            <p class="muted mt-1 text-xs">Game #{{ game.id }}</p>
-          </div>
+            </div>
+          </a>
         </li>
       }
     </ul>
