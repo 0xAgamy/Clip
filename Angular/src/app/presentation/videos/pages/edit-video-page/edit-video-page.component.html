@@ -1,0 +1,115 @@
+<section class="page-container py-10 sm:py-14">
+  <div class="mx-auto max-w-3xl">
+    @if (loading()) {
+      <div class="surface-card h-80 animate-pulse" aria-busy="true"></div>
+    } @else if (error(); as message) {
+      <div class="surface-card p-10 text-center">
+        <p class="text-sm text-red-300">{{ message }}</p>
+        <a routerLink="/manage" class="btn btn-ghost mt-5">Back to your clips</a>
+      </div>
+    } @else if (detail(); as video) {
+      <header class="mb-6">
+        <span class="badge mb-3">Edit</span>
+        <h1 class="section-title">Edit clip</h1>
+        <p class="muted mt-2 truncate text-sm">{{ video.title }}</p>
+      </header>
+
+      <div class="surface-card p-6 sm:p-8">
+        <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div class="aspect-video w-full overflow-hidden rounded-xl bg-[#1b2437] sm:w-48">
+            @if (video.thumbnailUrl) {
+              <img
+                [src]="video.thumbnailUrl"
+                [alt]="video.title"
+                class="h-full w-full object-cover"
+              />
+            } @else {
+              <span class="flex h-full items-center justify-center text-gray-600">
+                <span class="material-icons text-4xl">movie</span>
+              </span>
+            }
+          </div>
+          <div class="min-w-0 text-sm">
+            <p class="muted">
+              {{ video.visibility === 'private' ? 'Private' : 'Public' }} &middot;
+              {{ duration(video.durationSeconds) }}
+            </p>
+            <a
+              [routerLink]="['/videos', video.publicId]"
+              class="mt-2 inline-flex text-indigo-300 transition hover:text-indigo-200"
+            >
+              View clip
+            </a>
+          </div>
+        </div>
+
+        <app-form-alert [message]="formError()" />
+        <app-form-alert [message]="notice()" tone="success" />
+
+        <form [formGroup]="form" (ngSubmit)="save()" novalidate class="space-y-4">
+          <div>
+            <label class="form-label" for="edit-title">Title</label>
+            <input
+              id="edit-title"
+              type="text"
+              class="input-field"
+              formControlName="title"
+              maxlength="200"
+            />
+            @if (form.controls.title.touched && form.controls.title.hasError('required')) {
+              <p class="form-error">Title is required.</p>
+            }
+            @if (form.controls.title.touched && form.controls.title.hasError('maxlength')) {
+              <p class="form-error">Title must be 200 characters or fewer.</p>
+            }
+          </div>
+
+          <div>
+            <label class="form-label" for="edit-description">Description</label>
+            <textarea
+              id="edit-description"
+              rows="4"
+              class="input-field resize-y"
+              formControlName="description"
+              maxlength="5000"
+              placeholder="Tell viewers what happens in this clip"
+            ></textarea>
+            @if (
+              form.controls.description.touched &&
+              form.controls.description.hasError('maxlength')
+            ) {
+              <p class="form-error">Description must be 5000 characters or fewer.</p>
+            }
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="form-label" for="edit-visibility">Visibility</label>
+              <select id="edit-visibility" class="input-field" formControlName="visibility">
+                <option value="public">Public</option>
+                <option value="private">Private</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="form-label" for="edit-game">Game</label>
+              <select id="edit-game" class="input-field" formControlName="gameId">
+                <option [ngValue]="null">No game</option>
+                @for (game of games.games(); track game.id) {
+                  <option [ngValue]="game.id">{{ game.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+            <a [routerLink]="['/videos', video.publicId]" class="btn btn-ghost">Cancel</a>
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              {{ saving() ? 'Saving...' : 'Save changes' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+  </div>
+</section>

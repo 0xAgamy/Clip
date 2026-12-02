@@ -1,0 +1,129 @@
+<section class="page-container py-8 sm:py-10">
+  @if (loading()) {
+    <div class="grid gap-6 lg:grid-cols-3" aria-busy="true">
+      <div class="lg:col-span-2">
+        <div class="surface-card aspect-video animate-pulse"></div>
+        <div class="surface-card mt-6 h-24 animate-pulse"></div>
+      </div>
+      <div class="space-y-3">
+        @for (row of [0, 1, 2]; track row) {
+          <div class="surface-card h-24 animate-pulse"></div>
+        }
+      </div>
+    </div>
+  } @else if (error(); as message) {
+    <div class="surface-card mx-auto max-w-xl p-10 text-center">
+      <span class="material-icons mb-3 text-4xl text-gray-500">search_off</span>
+      <p class="text-sm text-red-300">{{ message }}</p>
+      <a routerLink="/" class="btn btn-ghost mt-5">Back to feed</a>
+    </div>
+  } @else if (detail(); as video) {
+    <div class="grid gap-8 lg:grid-cols-3">
+      <div class="lg:col-span-2">
+        <div class="surface-card overflow-hidden">
+          @if (video.status === 'ready') {
+            <video
+              class="aspect-video w-full bg-black"
+              [src]="video.videoUrl"
+              [poster]="video.thumbnailUrl"
+              controls
+              playsinline
+            ></video>
+          } @else {
+            <div class="flex aspect-video flex-col items-center justify-center gap-2 bg-black/60 text-center">
+              <span class="material-icons text-4xl text-gray-500">hourglass_top</span>
+              <p class="text-sm text-gray-300">
+                This clip is
+                {{ video.status === 'pending-upload' ? 'still uploading' : video.status }}.
+              </p>
+            </div>
+          }
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center gap-2">
+          <h1 class="text-2xl font-bold leading-tight text-white sm:text-3xl">
+            {{ video.title }}
+          </h1>
+          @if (video.visibility === 'private') {
+            <span class="badge">Private</span>
+          }
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-400">
+          <span class="text-gray-300">{{ video.owner.displayName }}</span>
+          <span class="text-gray-600">&middot;</span>
+          <span>{{ created() }}</span>
+          <span class="text-gray-600">&middot;</span>
+          <span>{{ views() }} views</span>
+          <span class="text-gray-600">&middot;</span>
+          <span>{{ duration() }}</span>
+          @if (video.game; as game) {
+            <span class="badge ml-1">{{ game.name }}</span>
+          }
+        </div>
+
+        @if (video.tags.length > 0) {
+          <div class="mt-3 flex flex-wrap gap-2">
+            @for (tag of video.tags; track tag.id) {
+              <span class="rounded-full bg-white/5 px-2.5 py-1 text-xs text-gray-300">
+                #{{ tag.name }}
+              </span>
+            }
+          </div>
+        }
+
+        @if (video.description) {
+          <p class="muted mt-5 whitespace-pre-line leading-relaxed">{{ video.description }}</p>
+        }
+
+        <app-form-alert [message]="actionError()" />
+
+        @if (isOwner()) {
+          <div class="mt-6 flex flex-wrap gap-2">
+            <a [routerLink]="['/videos', video.publicId, 'edit']" class="btn btn-ghost">
+              Edit clip
+            </a>
+            @if (confirmingDelete()) {
+              <button
+                type="button"
+                class="btn btn-danger"
+                [disabled]="deleting()"
+                (click)="confirmDelete()"
+              >
+                {{ deleting() ? 'Deleting...' : 'Confirm delete' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost"
+                [disabled]="deleting()"
+                (click)="confirmingDelete.set(false)"
+              >
+                Cancel
+              </button>
+            } @else {
+              <button type="button" class="btn btn-ghost" (click)="confirmingDelete.set(true)">
+                Delete
+              </button>
+            }
+            <a routerLink="/manage" class="btn btn-ghost">Manage clips</a>
+          </div>
+        }
+      </div>
+
+      <aside>
+        <h2 class="mb-4 text-lg font-semibold text-white">More clips</h2>
+        @if (related().length > 0) {
+          <ul class="space-y-3">
+            @for (item of related(); track item.publicId) {
+              <li>
+                <app-video-card [video]="item" />
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted text-sm">No related clips yet.</p>
+        }
+      </aside>
+    </div>
+  }
+</section>

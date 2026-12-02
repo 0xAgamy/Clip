@@ -1,0 +1,130 @@
+<section class="page-container py-10 sm:py-14">
+  <header class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <span class="badge mb-3">Library</span>
+      <h1 class="section-title">Your clips</h1>
+      <p class="muted mt-2 max-w-xl text-sm leading-relaxed">
+        Clips published by {{ displayName() }}. The API only lists ready, public videos here.
+      </p>
+    </div>
+    <a routerLink="/upload" class="btn btn-primary">Upload a clip</a>
+  </header>
+
+  <app-form-alert [message]="actionError()" />
+  <app-form-alert [message]="notice()" tone="success" />
+
+  @if (state.mineError(); as error) {
+    <div class="surface-card flex flex-col items-center gap-4 p-10 text-center">
+      <p class="text-sm text-red-300">{{ error }}</p>
+      <a routerLink="/" class="btn btn-ghost">Back to feed</a>
+    </div>
+  } @else if (state.mine(); as mine) {
+    @if (mine.items.length === 0) {
+      <div class="surface-card flex flex-col items-center px-6 py-16 text-center">
+        <span class="material-icons mb-4 text-5xl text-gray-500">video_library</span>
+        <h2 class="text-xl font-semibold text-white">No clips yet</h2>
+        <p class="muted mt-2 max-w-sm text-sm">
+          Upload your first clip and it will show up here once processing finishes.
+        </p>
+        <a routerLink="/upload" class="btn btn-primary mt-6">Upload a clip</a>
+      </div>
+    } @else {
+      <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        @for (video of mine.items; track video.publicId) {
+          <li class="surface-card flex flex-col overflow-hidden">
+            <a [routerLink]="['/videos', video.publicId]" class="group block">
+              <div class="relative aspect-video overflow-hidden bg-[#131a29]">
+                @if (video.thumbnailUrl) {
+                  <img
+                    class="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105"
+                    [src]="video.thumbnailUrl"
+                    [alt]="video.title"
+                    loading="lazy"
+                  />
+                } @else {
+                  <span class="flex h-full items-center justify-center text-gray-600">
+                    <span class="material-icons text-4xl">movie</span>
+                  </span>
+                }
+                <span class="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs text-white">
+                  {{ duration(video.durationSeconds) }}
+                </span>
+              </div>
+              <div class="p-4">
+                <p class="line-clamp-2 font-semibold text-white">{{ video.title }}</p>
+                <p class="muted mt-1 text-xs">
+                  {{ created(video.createdAt) }} &middot; {{ video.viewCount }} views
+                </p>
+              </div>
+            </a>
+
+            <div class="mt-auto flex divide-x divide-white/5 border-t border-white/5 bg-black/25">
+              <a
+                [routerLink]="['/videos', video.publicId, 'edit']"
+                class="flex flex-1 items-center justify-center gap-2 py-3 text-sm font-medium text-gray-300 transition hover:bg-white/5 hover:text-indigo-300"
+              >
+                <span class="material-icons text-base">build</span>
+                Edit
+              </a>
+
+              @if (pendingDeleteId() === video.publicId) {
+                <button
+                  type="button"
+                  class="flex flex-1 items-center justify-center gap-2 py-3 text-sm font-medium text-red-300 transition hover:bg-red-500/10"
+                  [disabled]="deletingId() === video.publicId"
+                  (click)="confirmDelete(video.publicId)"
+                >
+                  {{ deletingId() === video.publicId ? 'Deleting...' : 'Confirm' }}
+                </button>
+                <button
+                  type="button"
+                  class="flex flex-1 items-center justify-center gap-2 py-3 text-sm font-medium text-gray-300 transition hover:bg-white/5"
+                  (click)="pendingDeleteId.set(null)"
+                >
+                  Cancel
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="flex flex-1 items-center justify-center gap-2 py-3 text-sm font-medium text-gray-300 transition hover:bg-red-500/10 hover:text-red-400"
+                  (click)="pendingDeleteId.set(video.publicId)"
+                >
+                  <span class="material-icons text-base">delete</span>
+                  Delete
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (mine.totalPages > 1) {
+        <div class="mt-8 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            [disabled]="page() <= 1 || state.mineLoading()"
+            (click)="goToPage(page() - 1)"
+          >
+            Previous
+          </button>
+          <span class="muted text-sm">Page {{ mine.page }} of {{ mine.totalPages }}</span>
+          <button
+            type="button"
+            class="btn btn-ghost"
+            [disabled]="page() >= mine.totalPages || state.mineLoading()"
+            (click)="goToPage(page() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      }
+    }
+  } @else {
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+      @for (card of skeletons; track card) {
+        <div class="surface-card h-64 animate-pulse"></div>
+      }
+    </div>
+  }
+</section>
