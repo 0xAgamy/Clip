@@ -171,6 +171,35 @@ describe('GamesFacade', () => {
     expect(facade.games()).toHaveLength(2);
   });
 
+  it('invalidates the cache after a cover upload so the new URL is loaded', async () => {
+    const withCover: Game = { ...game(1, 'Halo'), coverUrl: 'https://cdn/cover.png' };
+    repository.getGames
+      .mockResolvedValueOnce(page([game(1, 'Halo')]))
+      .mockResolvedValueOnce(page([withCover]));
+    repository.updateCover.mockResolvedValue(withCover);
+
+    await facade.load();
+    await facade.uploadCover(1, { name: 'cover.png' } as File);
+    await facade.load();
+
+    expect(repository.getGames).toHaveBeenCalledTimes(2);
+    expect(facade.games()[0]?.coverUrl).toBe('https://cdn/cover.png');
+  });
+
+  it('invalidates the cache after a cover removal', async () => {
+    repository.getGames
+      .mockResolvedValueOnce(page([{ ...game(1, 'Halo'), coverUrl: 'https://cdn/old.png' }]))
+      .mockResolvedValueOnce(page([game(1, 'Halo')]));
+    repository.deleteCover.mockResolvedValue(game(1, 'Halo'));
+
+    await facade.load();
+    await facade.removeCover(1);
+    await facade.load();
+
+    expect(repository.getGames).toHaveBeenCalledTimes(2);
+    expect(facade.games()[0]?.coverUrl).toBeNull();
+  });
+
   it('finds a loaded game by id and returns null otherwise', async () => {
     repository.getGames.mockResolvedValue(page([game(1, 'Halo')]));
     await facade.load();
