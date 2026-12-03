@@ -64,6 +64,40 @@ describe('GamesFacade', () => {
     expect(facade.loading()).toBe(false);
   });
 
+  it('clears a stale error when returning to a cached query', async () => {
+    repository.getGames.mockResolvedValueOnce(page([game(1, 'Halo')]));
+    await facade.load({ search: 'Halo' });
+
+    repository.getGames.mockRejectedValueOnce(new ApiError(500, 'Catalog is down'));
+    await expect(facade.load({ search: 'Quake' })).rejects.toBeInstanceOf(ApiError);
+
+    await facade.load({ search: 'Halo' });
+
+    expect(repository.getGames).toHaveBeenCalledTimes(2);
+    expect(facade.error()).toBeNull();
+    expect(facade.games().map((item) => item.name)).toEqual(['Halo']);
+    expect(facade.loading()).toBe(false);
+  });
+
+  it('lets a cached query win over an older request that is still in flight', async () => {
+    const slow = deferred<PagedResult<Game>>();
+    repository.getGames
+      .mockResolvedValueOnce(page([game(1, 'Halo')]))
+      .mockReturnValueOnce(slow.promise);
+
+    await facade.load({ search: 'Halo' });
+    const older = facade.load({ search: 'Quake' });
+    await facade.load({ search: 'Halo' });
+
+    expect(facade.loading()).toBe(false);
+
+    slow.resolve(page([game(2, 'Quake')]));
+    await older;
+
+    expect(facade.games().map((item) => item.name)).toEqual(['Halo']);
+    expect(facade.loading()).toBe(false);
+  });
+
   it('surfaces an API message and rethrows when the catalog fails', async () => {
     const error = new ApiError(500, 'Catalog is down');
     repository.getGames.mockRejectedValue(error);

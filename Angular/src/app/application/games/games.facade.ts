@@ -40,6 +40,10 @@ export class GamesFacade {
     const key = `${normalized.page}:${normalized.pageSize}:${normalized.search}`;
 
     if (this.catalog() !== null && this.cacheKey === key) {
+      // A cached result wins over any older request that is still in flight.
+      this.sequence++;
+      this.loadingState.set(false);
+      this.errorState.set(null);
       return;
     }
 
