@@ -3,10 +3,6 @@
     <div>
       <span class="badge mb-3">Catalog</span>
       <h1 class="section-title">Games</h1>
-      <p class="muted mt-2 max-w-xl text-sm leading-relaxed">
-        Loaded from <code class="text-indigo-300">GET /api/games</code>. The same catalog drives the
-        game filter on the clip feed.
-      </p>
       <p class="muted mt-2 text-xs">
         {{ games.totalCount() }} {{ games.totalCount() === 1 ? 'game' : 'games' }} in the catalog
       </p>
