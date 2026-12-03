@@ -318,8 +318,15 @@ public class GameService : IGameService
                 ApiErrorType.Conflict);
         }
 
+        var coverKey = game.CoverKey;
+
         _context.Set<Game>().Remove(game);
         await _context.SaveChangesAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(coverKey))
+        {
+            await TryDeleteCoverAsync(coverKey);
+        }
 
         _logger.LogInformation(
             "Deleted game {GameId} with name {GameName}.",
