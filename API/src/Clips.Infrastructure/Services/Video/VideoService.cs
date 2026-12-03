@@ -37,7 +37,7 @@ namespace Clips.Infrastructure.Services
             CancellationToken cancellationToken = default)
         {
             var result = await GetPagedVideosAsync(
-                BuildPublicVideosQuery(query),
+                BuildVideosQuery(query, includePrivate: false),
                 query,
                 cancellationToken);
 
@@ -101,13 +101,37 @@ namespace Clips.Infrastructure.Services
             }
 
             var result = await GetPagedVideosAsync(
-                BuildPublicVideosQuery(query).Where(video => video.UserId == userId),
+                BuildVideosQuery(query, includePrivate: false)
+                    .Where(video => video.UserId == userId),
                 query,
                 cancellationToken);
 
             return ApiResponseGeneric<PagedResult<VideoListItemDto>>.Ok(
                 result,
                 "User videos retrieved.");
+        }
+
+        public async Task<ApiResponseGeneric<PagedResult<VideoListItemDto>>> GetMyVideosAsync(
+            string userId,
+            VideoQuery query,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Fail<PagedResult<VideoListItemDto>>(
+                    "User ID is required.",
+                    ApiErrorType.Validation);
+            }
+
+            var result = await GetPagedVideosAsync(
+                BuildVideosQuery(query, includePrivate: true)
+                    .Where(video => video.UserId == userId),
+                query,
+                cancellationToken);
+
+            return ApiResponseGeneric<PagedResult<VideoListItemDto>>.Ok(
+                result,
+                "Your videos retrieved.");
         }
 
         public async Task<ApiResponseGeneric<IReadOnlyList<VideoListItemDto>>> GetRelatedAsync(
@@ -611,14 +635,14 @@ namespace Clips.Infrastructure.Services
             return ApiResponse.Ok("Video deleted.");
         }
 
-        private IQueryable<Video> BuildPublicVideosQuery(VideoQuery query)
+        private IQueryable<Video> BuildVideosQuery(VideoQuery query, bool includePrivate)
         {
             var videos = _context.Set<Video>()
                 .AsNoTracking()
                 .Where(video =>
                     video.DeletedAt == null &&
                     video.Status == VideoStatus.Ready &&
-                    video.Visibility == VideoVisibility.Public);
+                    (includePrivate || video.Visibility == VideoVisibility.Public));
 
             if (!string.IsNullOrWhiteSpace(query.Search))
             {

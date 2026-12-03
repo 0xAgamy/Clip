@@ -20,6 +20,11 @@ public interface IVideoService
         VideoQuery query,
         CancellationToken cancellationToken = default);
 
+    Task<ApiResponseGeneric<PagedResult<VideoListItemDto>>> GetMyVideosAsync(
+        string userId,
+        VideoQuery query,
+        CancellationToken cancellationToken = default);
+
     Task<ApiResponseGeneric<IReadOnlyList<VideoListItemDto>>> GetRelatedAsync(
         Guid publicId,
         CancellationToken cancellationToken = default);

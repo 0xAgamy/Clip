@@ -53,6 +53,30 @@ public class VideoController : ControllerBase
         return result.ToActionResult();
     }
 
+    [HttpGet("mine")]
+    [Authorize]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<PagedResult<VideoListItemDto>>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetMyVideos(
+        [FromQuery] VideoQuery query,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return MissingUserId();
+        }
+
+        var result = await _videoService.GetMyVideosAsync(
+            userId,
+            query,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
     [HttpGet("{publicId:guid}")]
     [ProducesResponseType(
         typeof(ApiResponseGeneric<VideoDetailsDto>),
