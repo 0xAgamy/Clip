@@ -111,7 +111,10 @@ export class GamesFacade {
   }
 
   private invalidate(): void {
+    // Any read that started before the mutation is now stale.
+    this.sequence++;
     this.catalog.set(null);
     this.cacheKey = null;
+    this.loadingState.set(false);
   }
 }

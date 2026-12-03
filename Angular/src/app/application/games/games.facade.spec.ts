@@ -108,6 +108,26 @@ describe('GamesFacade', () => {
     expect(facade.loading()).toBe(false);
   });
 
+  it('drops an in-flight read when a mutation invalidates the catalog', async () => {
+    const pending = deferred<PagedResult<Game>>();
+    repository.getGames.mockReturnValueOnce(pending.promise);
+    repository.create.mockResolvedValue(game(2, 'Quake'));
+
+    const load = facade.load();
+    await facade.createGame({ name: 'Quake' });
+
+    pending.resolve(page([game(1, 'Halo')]));
+    await load;
+
+    expect(facade.games()).toEqual([]);
+    expect(facade.loading()).toBe(false);
+
+    repository.getGames.mockResolvedValueOnce(page([game(1, 'Halo'), game(2, 'Quake')]));
+    await facade.load();
+
+    expect(facade.games().map((item) => item.name)).toEqual(['Halo', 'Quake']);
+  });
+
   it('invalidates the cache after a mutation so the next read is fresh', async () => {
     repository.getGames
       .mockResolvedValueOnce(page([game(1, 'Halo')]))
