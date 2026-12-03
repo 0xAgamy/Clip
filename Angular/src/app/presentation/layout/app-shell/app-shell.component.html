@@ -1,0 +1,160 @@
+<a href="#main" class="skip-link">Skip to content</a>
+
+@if (navigating()) {
+  <div
+    class="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-indigo-500/20"
+    role="progressbar"
+    aria-label="Loading page"
+  >
+    <div class="h-full w-full animate-pulse bg-indigo-400"></div>
+  </div>
+}
+
+<header
+  id="header"
+  class="sticky top-0 z-40 border-b border-white/5 bg-[#161d31]/90 backdrop-blur"
+>
+  <nav class="page-container flex flex-wrap items-center gap-x-4 gap-y-2 py-3 sm:py-4">
+    <a
+      routerLink="/"
+      class="flex items-center gap-2 text-2xl font-bold uppercase tracking-[0.2em] text-white"
+      (click)="menuOpen.set(false)"
+    >
+      <span
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500 text-sm font-black tracking-normal text-white"
+        >C</span
+      >
+      Clip
+    </a>
+
+    <ul
+      id="primary-nav"
+      [class]="
+        menuOpen()
+          ? 'order-last grid w-full grid-cols-2 gap-1 border-t border-white/5 pt-3 sm:order-none sm:flex sm:flex-1 sm:flex-wrap sm:items-center sm:border-0 sm:pt-0'
+          : 'hidden sm:flex sm:flex-1 sm:flex-wrap sm:items-center sm:gap-1'
+      "
+    >
+      <li>
+        <a
+          routerLink="/"
+          routerLinkActive="nav-link-active"
+          #browseLink="routerLinkActive"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="nav-link block"
+          [attr.aria-current]="browseLink.isActive ? 'page' : null"
+          (click)="menuOpen.set(false)"
+          >Browse</a
+        >
+      </li>
+      <li>
+        <a
+          routerLink="/games"
+          routerLinkActive="nav-link-active"
+          #gamesLink="routerLinkActive"
+          class="nav-link block"
+          [attr.aria-current]="gamesLink.isActive ? 'page' : null"
+          (click)="menuOpen.set(false)"
+          >Games</a
+        >
+      </li>
+      @if (auth.isAuthenticated()) {
+        <li>
+          <a
+            routerLink="/upload"
+            routerLinkActive="nav-link-active"
+            #uploadLink="routerLinkActive"
+            class="nav-link block"
+            [attr.aria-current]="uploadLink.isActive ? 'page' : null"
+            (click)="menuOpen.set(false)"
+            >Upload</a
+          >
+        </li>
+        <li>
+          <a
+            routerLink="/manage"
+            routerLinkActive="nav-link-active"
+            #manageLink="routerLinkActive"
+            class="nav-link block"
+            [attr.aria-current]="manageLink.isActive ? 'page' : null"
+            (click)="menuOpen.set(false)"
+            >Manage</a
+          >
+        </li>
+      }
+      @if (auth.isAdmin()) {
+        <li>
+          <a
+            routerLink="/admin/games"
+            routerLinkActive="nav-link-active"
+            #adminLink="routerLinkActive"
+            class="nav-link block"
+            [attr.aria-current]="adminLink.isActive ? 'page' : null"
+            (click)="menuOpen.set(false)"
+            >Admin</a
+          >
+        </li>
+      }
+      <li>
+        <a
+          routerLink="/about"
+          routerLinkActive="nav-link-active"
+          #aboutLink="routerLinkActive"
+          class="nav-link block"
+          [attr.aria-current]="aboutLink.isActive ? 'page' : null"
+          (click)="menuOpen.set(false)"
+          >About</a
+        >
+      </li>
+    </ul>
+
+    <div class="ml-auto flex items-center gap-2 sm:ml-0">
+      @if (auth.user(); as user) {
+        <span
+          class="hidden items-center gap-2 rounded-full bg-white/5 py-1 pl-1 pr-3 text-sm text-gray-300 sm:flex"
+        >
+          <span
+            class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-indigo-500 text-xs font-bold uppercase text-white"
+          >
+            {{ user.displayName.charAt(0) }}
+          </span>
+          {{ user.displayName }}
+        </span>
+        <button
+          type="button"
+          class="btn btn-ghost px-3 py-1.5 text-xs"
+          (click)="logout()"
+          title="Sign out"
+        >
+          <span class="material-icons text-base">logout</span>
+          <span class="hidden sm:inline">Sign out</span>
+        </button>
+      } @else {
+        <a routerLink="/auth/login" class="btn btn-primary px-4 py-2 text-xs sm:text-sm">
+          Sign in
+        </a>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="nav-link inline-flex items-center justify-center px-2.5 sm:hidden"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="primary-nav"
+      [attr.aria-label]="menuOpen() ? 'Close navigation' : 'Open navigation'"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      <span class="material-icons">{{ menuOpen() ? 'close' : 'menu' }}</span>
+    </button>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1" class="min-h-[calc(100vh-8.5rem)] outline-none">
+  <router-outlet />
+</main>
+
+<footer class="border-t border-white/5 py-6 text-center text-xs text-gray-500">
+  Clips &middot; direct uploads, clean boundaries
+</footer>
+
+<app-toast-host />

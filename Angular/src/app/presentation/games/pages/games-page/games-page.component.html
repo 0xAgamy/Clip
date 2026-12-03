@@ -1,0 +1,120 @@
+<section class="page-container py-10 sm:py-14">
+  <header class="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <span class="badge mb-3">Catalog</span>
+      <h1 class="section-title">Games</h1>
+      <p class="muted mt-2 text-xs">
+        {{ games.totalCount() }} {{ games.totalCount() === 1 ? 'game' : 'games' }} in the catalog
+      </p>
+    </div>
+
+    <div class="flex w-full flex-col gap-3 sm:w-80 sm:items-end">
+      <label class="w-full">
+        <span class="form-label">Search games</span>
+        <input
+          type="search"
+          class="input-field"
+          [formControl]="search"
+          placeholder="Search by name"
+          autocomplete="off"
+        />
+      </label>
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin/games" class="btn btn-ghost px-3 py-1.5 text-xs">
+          Manage catalog
+        </a>
+      }
+    </div>
+  </header>
+
+  @if (games.error(); as error) {
+    <div class="surface-card flex flex-col items-center gap-4 p-10 text-center">
+      <p class="text-sm text-red-300">{{ error }}</p>
+      <button type="button" class="btn btn-ghost" [disabled]="retrying()" (click)="retry()">
+        {{ retrying() ? 'Retrying...' : 'Try again' }}
+      </button>
+    </div>
+  } @else if (games.loading() && games.games().length === 0) {
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-busy="true">
+      @for (row of skeletons; track row) {
+        <div class="surface-card h-44 animate-pulse"></div>
+      }
+    </div>
+  } @else if (games.games().length === 0) {
+    <div class="surface-card p-10 text-center">
+      @if (search.value.trim().length > 0) {
+        <p class="text-white">No games match "{{ search.value.trim() }}".</p>
+        <p class="muted mt-1 text-sm">Try a shorter or different search term.</p>
+      } @else {
+        <p class="text-white">The catalog is empty.</p>
+        <p class="muted mt-1 text-sm">
+          An administrator can add the first game from the admin catalog page.
+        </p>
+      }
+    </div>
+  } @else {
+    <ul
+      class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+      [attr.aria-busy]="games.loading()"
+      [class.opacity-60]="games.loading()"
+    >
+      @for (game of games.games(); track game.id) {
+        <li>
+          <a
+            routerLink="/"
+            [queryParams]="{ gameId: game.id }"
+            class="surface-card group block overflow-hidden transition hover:border-indigo-400/60"
+            [attr.aria-label]="'Browse clips for ' + game.name"
+          >
+            <div class="flex h-32 items-center justify-center bg-[#1b2437]">
+              @if (game.coverUrl) {
+                <img
+                  [src]="game.coverUrl"
+                  [alt]="game.name + ' cover'"
+                  loading="lazy"
+                  class="h-full w-full object-cover"
+                />
+              } @else {
+                <span class="text-3xl font-black uppercase text-indigo-300">
+                  {{ game.name.charAt(0) }}
+                </span>
+              }
+            </div>
+            <div class="flex items-center justify-between gap-3 p-4">
+              <p class="min-w-0 truncate font-semibold text-white" [title]="game.name">
+                {{ game.name }}
+              </p>
+              <span
+                class="shrink-0 text-xs font-semibold text-indigo-300 group-hover:text-indigo-200"
+              >
+                Clips &rarr;
+              </span>
+            </div>
+          </a>
+        </li>
+      }
+    </ul>
+
+    @if (games.totalPages() > 1) {
+      <div class="mt-8 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          class="btn btn-ghost"
+          [disabled]="page() <= 1 || games.loading()"
+          (click)="goToPage(page() - 1)"
+        >
+          Previous
+        </button>
+        <span class="muted text-sm">Page {{ page() }} of {{ games.totalPages() }}</span>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          [disabled]="page() >= games.totalPages() || games.loading()"
+          (click)="goToPage(page() + 1)"
+        >
+          Next
+        </button>
+      </div>
+    }
+  }
+</section>

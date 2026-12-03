@@ -1,8 +1,0 @@
-@let currentUser = UserService.userWithDelay$ | async;
-<!-- Header -->
-<app-nav></app-nav>
-<!-- Auth Modal -->
-@if (!currentUser) {
-  <app-auth></app-auth>
-}
-<router-outlet></router-outlet>

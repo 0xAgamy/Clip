@@ -1,19 +1,21 @@
 # CLIP
 
-Clip is a web application for sharing gaming clips. Users can register, sign in, upload videos
-with thumbnails, browse clips, and manage their own uploads.
+CLIP is a gaming clip sharing application. Users create an account, verify it by email, upload
+clips and thumbnails, publish publicly or keep them private, browse the community feed, and manage
+their own library. Admins maintain the game catalog.
 
-The repository contains an Angular 22 frontend (`Angular/`) and an ASP.NET Core 10 Web API
-(`API/`) backed by PostgreSQL, with MinIO (S3-compatible) for video and thumbnail storage.
+The repository contains an Angular 22 frontend and an ASP.NET Core 10 API backed by PostgreSQL,
+with MinIO (S3-compatible) storage for video and image files.
 
-## Features
+## Highlights
 
-- User registration and login with ASP.NET Core Identity
-- JWT authentication with refresh
-- Video upload (MP4, WebM, MOV) with a thumbnail generated in the browser
-- Browse all clips, a single clip, and the signed-in user's clips
-- Edit a clip title and delete clips (owner only)
-- Videos and thumbnails stored in MinIO and delivered through presigned URLs
+- Email-verified registration, login, password reset, account deletion, and refresh-token rotation
+- Direct browser-to-storage uploads using presigned S3 POST tickets
+- Public feed with search, sorting, game filtering, and related clips
+- Private clips that stay visible in the owner's library but are hidden from public endpoints
+- Owner-only editing and deletion
+- Game catalog with admin-only create, update, cover upload, and delete
+- Lazy-loaded Angular routes, standalone components, `OnPush`, signals, and typed facades
 - Swagger UI in the Development environment
 
 ## Tech Stack
@@ -21,40 +23,78 @@ The repository contains an Angular 22 frontend (`Angular/`) and an ASP.NET Core 
 | Layer | Technology |
 | --- | --- |
 | API | ASP.NET Core 10 (`net10.0`) |
+| Application / domain | Layered .NET projects under `API/src` |
 | ORM | Entity Framework Core 10 |
 | Database | PostgreSQL 16 |
-| Object storage | MinIO (S3-compatible API) |
-| Authentication | ASP.NET Core Identity + JWT Bearer |
+| Object storage | MinIO / S3-compatible API |
+| Authentication | ASP.NET Core Identity, JWT access tokens, rotating refresh tokens |
+| Email | SMTP through MailKit |
 | API docs | Swashbuckle / Swagger |
-| Frontend | Angular 22, TypeScript 6, Tailwind CSS |
-| Code quality | ESLint (angular-eslint, typescript-eslint) + Prettier, strict TypeScript |
+| Frontend | Angular 22, TypeScript 6, Tailwind CSS 3 |
+| Frontend tests | Vitest |
+| Code quality | ESLint, angular-eslint, typescript-eslint, Prettier, strict TypeScript |
 | Local infrastructure | Docker Compose |
+
+## Repository Layout
+
+```text
+API/
+  Clips.sln
+  docker-compose.yaml
+  src/
+    Clips.Api/              HTTP host, controllers, DI, configuration
+    Clips.Application/      DTOs, service contracts, validation, settings
+    Clips.Domain/           entities, enums, domain rules
+    Clips.Infrastructure/   EF Core, migrations, JWT, email, S3, services
+  tests/
+    Clips.UnitTests/        xUnit tests
+
+Angular/
+  src/app/
+    core/                   composition root, guards, interceptors
+    domain/                 framework-free models and enums
+    application/            facades, ports, application state
+    infrastructure/         HTTP repositories, mappers, S3 uploader, storage
+    presentation/           routes, pages, layout, feature components
+    shared/                 reusable UI-only components
+  ARCHITECTURE.md           detailed frontend architecture notes
+```
+
+Dependencies point inward: `presentation -> application -> domain`, with `infrastructure`
+implementing the ports declared by `application`. The API follows the same direction across
+`Clips.Api`, `Clips.Application`, `Clips.Domain`, and `Clips.Infrastructure`.
 
 ## Prerequisites
 
-| Tool | Version |
+| Tool | Version / notes |
 | --- | --- |
 | .NET SDK | 10.0 |
 | Node.js | 20.19+, 22.12+, or 24+ (Angular 22 requirement) |
-| npm | ships with Node |
-| Docker + Docker Compose | current release |
-| `dotnet-ef` | 10.x — `dotnet tool install --global dotnet-ef` |
+| npm | Ships with Node |
+| Docker + Docker Compose | Current release |
+| `dotnet-ef` | 10.x, only needed for creating or applying migrations from the CLI |
+| SMTP account | Required at API startup for registration and password-reset emails |
 
-## Getting Started
+Install the EF Core CLI if it is not already available:
 
-### 1. Configure local secrets
+```bash
+dotnet tool install --global dotnet-ef
+```
 
-The real secret files under `API/Env/` are git-ignored (only the `*.example` files are
-committed), so a fresh clone must create these files:
+## Local Setup
 
-| File | Start from |
-| --- | --- |
-| `API/Env/config.json` | `API/Env/config.json.example` |
-| `API/Env/.env.postgres` | `API/Env/.env.postgres.example` |
-| `API/Env/.env.minio` | `API/Env/.env copy.example` |
+### 1. Create the local configuration files
 
-`config.json` has four sections. The values below match the local Docker stack; replace the
-secrets with your own.
+The real files under `API/src/Clips.Api/Env/` are git-ignored. Start from the committed examples:
+
+```bash
+cp API/src/Clips.Api/Env/config.json.example API/src/Clips.Api/Env/config.json
+cp API/src/Clips.Api/Env/.env.postgres.example API/src/Clips.Api/Env/.env.postgres
+cp "API/src/Clips.Api/Env/.env copy.example" API/src/Clips.Api/Env/.env.minio
+```
+
+The `config.json.example` is a starting point. The API validates the required sections below at
+startup, so make sure the final file includes all of them:
 
 ```json
 {
@@ -62,30 +102,71 @@ secrets with your own.
     "DefaultConnection": "Host=localhost;Port=5432;Database=clip_db;Username=clip_user;Password=clip_password"
   },
   "JWT": {
-    "Key": "<at least 32 random characters>",
-    "LifetimeMinutes": 1440,
-    "Issuer": "https://localhost:7120",
-    "Audience": "https://localhost:7120"
+    "SecretKey": "replace-with-at-least-32-characters",
+    "Issuer": "Clips",
+    "Audience": "ClipsUsers",
+    "AccessTokenExpirationMinutes": 15,
+    "RefreshTokenExpirationDays": 30
+  },
+  "Cors": {
+    "AllowedOrigins": ["http://localhost:4200"]
   },
   "S3": {
     "ServiceUrl": "http://localhost:9000",
-    "AccessKey": "<MINIO_ROOT_USER>",
-    "SecretKey": "<MINIO_ROOT_PASSWORD>",
+    "AccessKey": "minio-root-user",
+    "SecretKey": "minio-root-password",
     "BucketName": "clips-videos",
     "ForcePathStyle": true,
     "UseHttp": true,
     "PresignExpiryMinutes": 120
   },
-  "Cors": {
-    "AllowedOrigins": ["http://localhost:4200"]
+  "Email": {
+    "Host": "smtp.example.com",
+    "Port": 587,
+    "Username": "smtp-user",
+    "Password": "smtp-password",
+    "FromEmail": "no-reply@example.com",
+    "FromName": "CLIP",
+    "EnableSsl": true
+  },
+  "PendingRegistration": {
+    "OtpHashSecret": "<base64-encoded 32+ byte secret>",
+    "RegistrationExpirationHours": 24,
+    "OtpLength": 6,
+    "OtpExpirationMinutes": 5,
+    "OtpResendCooldownSeconds": 60,
+    "MaxOtpAttempts": 5,
+    "MaxOtpResendCount": 5
+  },
+  "PasswordReset": {
+    "CodeExpirationMinutes": 15,
+    "ResendCooldownSeconds": 60,
+    "MaxAttempts": 5
+  },
+  "AdminSeed": {
+    "Email": "admin@example.com",
+    "Password": "change-this-password",
+    "DisplayName": "Platform Admin"
   }
 }
 ```
 
-- The PostgreSQL user/password/database must match `API/Env/.env.postgres`.
-- The S3 access/secret keys are the MinIO root credentials from `API/Env/.env.minio`.
-- `UseHttp` is `true` because the local MinIO has no TLS; `ForcePathStyle` is required for MinIO.
-- The API fails fast on startup if the JWT or S3 options are invalid.
+Generate the two long secrets with:
+
+```bash
+openssl rand -base64 32
+```
+
+Notes:
+
+- `.env.postgres` must contain the same user, password, and database name as
+  `ConnectionStrings:DefaultConnection`.
+- `.env.minio` must contain the same credentials as `S3:AccessKey` and `S3:SecretKey`.
+- `PendingRegistration:OtpHashSecret` must be valid Base64 and decode to at least 32 bytes.
+- The admin user is created on first startup. Changing `AdminSeed:Password` later does not reset an
+  existing account.
+- Optional tuning sections include `Authentication` (`MaxActiveDevices` defaults to `5`) and
+  `Video` (upload limits, page sizes, and cleanup settings).
 
 ### 2. Start PostgreSQL and MinIO
 
@@ -97,46 +178,57 @@ docker compose -f API/docker-compose.yaml up -d
 
 This starts:
 
-- PostgreSQL on `localhost:5432` (application data)
-- MinIO on `localhost:9000` (S3 API) with its console on `localhost:9001`
+- PostgreSQL on `localhost:5432`
+- MinIO S3 API on `localhost:9000`
+- MinIO console on `localhost:9001`
 
-Uploaded videos and thumbnails live in MinIO and are served through presigned URLs, so MinIO
-must be running for playback and thumbnails to work.
+> The compose health check can report `unhealthy` on MinIO images that do not include the `mc`
+> binary. Check the service directly with `curl http://localhost:9000/minio/health/live`.
 
-> The compose health check for MinIO reports `unhealthy` on images that ship without the `mc`
-> binary. The service itself is fine — verify it with
-> `curl http://localhost:9000/minio/health/live`.
+### 3. Create the storage bucket
 
-### 3. Create the storage bucket (once per fresh MinIO volume)
+The API does not create the bucket. Open <http://localhost:9001>, sign in with the credentials from
+`API/src/Clips.Api/Env/.env.minio`, and create a private bucket named `clips-videos` (or the value of
+`S3:BucketName`).
 
-The API does not create the bucket. Open <http://localhost:9001>, sign in with the credentials
-from `API/Env/.env.minio`, and create a bucket named `clips-videos` (or whatever
-`S3:BucketName` says). Keep it private — access goes through presigned URLs.
-
-Without the bucket, uploads fail and thumbnails return 404.
+Configure a bucket CORS rule that allows `GET`, `POST`, and `HEAD` requests from
+`http://localhost:4200`. Presigned browser uploads fail without it. Keep the bucket private; media
+access goes through expiring presigned URLs.
 
 ### 4. Apply database migrations
 
+From the repository root:
+
 ```bash
-cd API
-dotnet restore
-dotnet ef database update
+dotnet ef database update \
+  --project API/src/Clips.Infrastructure \
+  --startup-project API/src/Clips.Api
 ```
+
+The API seeds the `USER` and `ADMIN` roles, the configured admin account, and the default games on
+startup.
 
 ### 5. Run the API
 
-Run from the `API` directory so `Env/config.json` is found:
+Run from the API project directory so `Env/config.json` is resolved correctly:
 
 ```bash
-cd API
+cd API/src/Clips.Api
 dotnet run
 ```
 
-The API is available at:
+| Endpoint | URL |
+| --- | --- |
+| HTTPS API | `https://localhost:7120` |
+| HTTP API | `http://localhost:5180` |
+| Swagger UI | `https://localhost:7120/swagger` |
 
-- HTTPS: `https://localhost:7120`
-- HTTP: `http://localhost:5180`
-- Swagger UI: `https://localhost:7120/swagger`
+If you call the API directly from a browser or `curl`, trust the ASP.NET development certificate
+once:
+
+```bash
+dotnet dev-certs https --trust
+```
 
 ### 6. Run the Angular frontend
 
@@ -144,169 +236,217 @@ In a separate terminal:
 
 ```bash
 cd Angular
-npm install
+npm ci
 npm start
 ```
 
-The frontend runs at `http://localhost:4200`.
+The app runs at <http://localhost:4200>. Development requests go to same-origin `/api/...` paths and
+`Angular/proxy.conf.json` forwards them to `https://localhost:7120`, avoiding a browser certificate
+prompt for normal development. Use `npm start` rather than serving the production build when relying
+on this proxy.
 
-In development the app requests `/api/...` on its own origin; `Angular/proxy.conf.json` forwards
-those requests to `https://localhost:7120`. Because the browser only talks to `localhost:4200`,
-no certificate prompt appears for the API. The proxy is configured on the `serve` target, so
-always start the app with `npm start` / `ng serve`.
+### 7. Sign in
 
-If you also call the API directly (Swagger, curl), trust the ASP.NET development certificate
-once:
+Use the `AdminSeed:Email` and `AdminSeed:Password` values to sign in. That account can manage games
+from `/admin/games` and upload or manage clips like any other user.
+
+## Commands
+
+### API
 
 ```bash
-dotnet dev-certs https --trust
+# Build the solution
+dotnet build API/Clips.sln
+
+# Run the unit tests
+dotnet test API/Clips.sln
+
+# Create a migration after changing the EF model
+dotnet ef migrations add <MigrationName> \
+  --project API/src/Clips.Infrastructure \
+  --startup-project API/src/Clips.Api
+
+# Apply pending migrations
+dotnet ef database update \
+  --project API/src/Clips.Infrastructure \
+  --startup-project API/src/Clips.Api
 ```
 
-### 7. Frontend scripts and code quality
+### Frontend
 
 ```bash
 cd Angular
 
-npm start      # dev server with the /api proxy on http://localhost:4200
-npm run build  # production build into dist/clips
-npm run lint   # ESLint (angular-eslint + typescript-eslint)
-npm run format # Prettier for src/**/*.{ts,html,css}
+npm start                  # dev server with /api proxy on http://localhost:4200
+npm run build              # production build into dist/clips/browser
+npm test -- --watch=false  # Vitest unit tests
+npm run lint               # ESLint
+npm run format             # Prettier for src/**/*.{ts,html,css}
 ```
 
-`ng lint` must report **0 errors**. The remaining warnings are intentional and tracked for a
-separate migration: `prefer-standalone`, `prefer-inject`, and a few template accessibility rules.
+## Configuration Reference
 
-`prefer-on-push-component-change-detection` is switched off on purpose: most components keep
-state in plain fields updated from subscriptions, and forcing `OnPush` without signals stops
-their bindings from refreshing.
+The API fails fast when required settings are missing or invalid.
 
-## Project Structure
+| Section | Purpose |
+| --- | --- |
+| `ConnectionStrings:DefaultConnection` | PostgreSQL connection used by EF Core |
+| `JWT` | Token signing key, issuer, audience, and lifetimes |
+| `Cors:AllowedOrigins` | Browser origins allowed to call the API directly |
+| `S3` | MinIO/S3 endpoint, credentials, bucket, path style, and presign lifetime |
+| `Email` | SMTP server used for registration OTPs and password-reset codes |
+| `PendingRegistration` | OTP hashing secret, length, expiry, cooldown, and retry limits |
+| `PasswordReset` | Reset-code expiry, resend cooldown, and attempt limit |
+| `AdminSeed` | Initial admin account created on first startup |
+| `Authentication` | Optional active-device and refresh-token rotation tuning |
+| `Video` | Optional upload limits, pending-upload policy, and page sizes |
 
-```text
-API/
-  Controllers/      AccountController, VideoController
-  DTOs/             request/response contracts
-  Models/           User, Video
-  Options/          JwtOptions, S3Options (validated at startup)
-  Services/         JWT, video business logic, S3 storage
-  Data/             ApplicationDbContext
-  Migrations/       EF Core migrations (PostgreSQL)
-  Validator/        upload validation attributes
-  Env/              local secrets (git-ignored)
+Current defaults include:
 
-Angular/
-  proxy.conf.json   dev proxy: /api -> https://localhost:7120
-  src/environments/ environment.ts (production) + environment.development.ts
-  src/app/
-    shared/         alert, modal, tabs, interceptors, directives, API base URL
-    user/           auth, login, register, services/, models/
-    video/          upload, edit, manage, services/, model/
-    clip/           single clip page
-    clips-list/     home clip grid
-    nav/, home/, about/, not-found/
-    guards/         auth guard
-    services/       modal service
+| Setting | Default |
+| --- | --- |
+| Access token lifetime | 15 minutes |
+| Refresh token lifetime | 30 days |
+| Maximum active devices | 5 |
+| Video upload limit | 500 MB |
+| Thumbnail upload limit | 5 MB |
+| Upload ticket lifetime | 15 minutes |
+| Pending upload expiry | 24 hours |
+| Maximum pending uploads per user | 3 |
+| Feed page size | 20 default, 50 maximum |
+| Presigned media URL lifetime | 120 minutes |
+
+Allowed upload types are MP4, WebM, and MOV for videos, and JPEG or PNG for thumbnails. The frontend
+validates files for fast feedback, but the API remains authoritative.
+
+## API Overview
+
+All routes are under `/api`. The API returns an envelope:
+
+```json
+{
+  "data": {},
+  "success": true,
+  "message": "OK",
+  "errors": null
+}
 ```
 
-### Frontend conventions worth knowing
-
-- **Module-based**, not standalone (`standalone: false`); standalone migration is deferred.
-- `ModalService` holds its modal list in a signal and is provided once at the root.
-- `AlertService` is **provided per component** (login, register, upload, edit, manage), so a
-  message shown on one page can never appear on another. `<app-form-alert />` renders it.
-- API calls go through `shared/api-shared.ts`, which reads `environment.apiBaseUrl`.
-
-## Configuration
-
-| Build | Environment file | `apiBaseUrl` | Result |
-| --- | --- | --- | --- |
-| `ng serve` / development | `environment.development.ts` | `''` | same-origin `/api`, forwarded by the proxy |
-| `ng build` (production) | `environment.ts` | `https://localhost:7120` | direct HTTPS calls |
-
-The production environment still points at `https://localhost:7120`; change it before deploying
-anywhere else.
-
-CORS on the API allows the origins listed in `Cors:AllowedOrigins`. The dev proxy makes CORS
-irrelevant for normal development, but it still matters for direct API calls.
-
-## Database and Migrations
-
-EF Core creates the ASP.NET Identity tables and the `Videos` table.
-
-```bash
-cd API
-
-# Create a migration after changing the model
-dotnet ef migrations add <MigrationName>
-
-# Apply pending migrations
-dotnet ef database update
-```
-
-The migrations are PostgreSQL-specific; the old SQL Server migration set was removed when the
-project moved to PostgreSQL.
-
-## API Endpoints
-
-### Account
+### Authentication
 
 | Method | Route | Authentication | Description |
 | --- | --- | --- | --- |
-| `POST` | `/api/Account/Register` | No | Register with `userName`, `email`, `password`, `phoneNumber` |
-| `POST` | `/api/Account/Login` | No | Sign in with `email` and `password`; returns the user and a JWT |
-| `GET` | `/api/Account/Refresh-User-Token` | Bearer JWT | Returns the current user with a refreshed token |
+| `POST` | `/api/auth/register` | No | Start registration and send an email OTP |
+| `POST` | `/api/auth/verify-email` | No | Verify the registration OTP |
+| `POST` | `/api/auth/resend-otp` | No | Resend a registration OTP |
+| `POST` | `/api/auth/login` | No | Sign in and return an access/refresh token pair |
+| `POST` | `/api/auth/refresh-token` | No | Rotate the refresh token and issue a new access token |
+| `POST` | `/api/auth/logout` | No | Revoke the supplied refresh token |
+| `POST` | `/api/auth/logout-all` | Bearer | Revoke every session for the current user |
+| `DELETE` | `/api/auth/account` | Bearer | Delete the current account after password confirmation |
+| `POST` | `/api/auth/forgot-password` | No | Send a password-reset code |
+| `POST` | `/api/auth/reset-password` | No | Reset the password with a valid code |
+
+Login requires a stable `deviceId`, plus optional `deviceName` and `deviceType` metadata. The
+frontend stores the access token in memory and the refresh token in `localStorage`.
 
 ### Videos
 
 | Method | Route | Authentication | Description |
 | --- | --- | --- | --- |
-| `GET` | `/api/Video` | No | Get all videos |
-| `GET` | `/api/Video/{id}` | No | Get one video |
-| `GET` | `/api/Video/user` | Bearer JWT | Videos uploaded by the current user |
-| `POST` | `/api/Video` | Bearer JWT | Upload a video (`multipart/form-data`) |
-| `PUT` | `/api/Video/{id}` | Bearer JWT, owner | Update the video title |
-| `DELETE` | `/api/Video/{id}` | Bearer JWT, owner | Delete the video and its MinIO objects |
+| `GET` | `/api/videos` | No | Paginated public feed |
+| `GET` | `/api/videos/{publicId}` | Optional | Clip details; private clips require ownership |
+| `GET` | `/api/videos/{publicId}/related` | No | Related public clips |
+| `GET` | `/api/videos/users/{userId}` | No | A user's public clips |
+| `GET` | `/api/videos/mine` | Bearer | The owner's public and private clips |
+| `POST` | `/api/videos/uploads` | Bearer | Create presigned upload tickets |
+| `POST` | `/api/videos/{publicId}/complete` | Bearer, owner | Finalize an uploaded clip |
+| `PUT` | `/api/videos/{publicId}` | Bearer, owner | Update title, description, game, or visibility |
+| `DELETE` | `/api/videos/{publicId}` | Bearer, owner | Soft-delete a clip |
 
-The upload endpoint takes these form fields:
+Feed query parameters:
 
-| Field | Type | Constraints |
-| --- | --- | --- |
-| `videoFile` | file | `.mp4`, `.webm`, `.mov`; max 500 MB |
-| `thumbnail` | file | `.jpg`, `.jpeg`, `.png`; max 5 MB |
-| `title` | string | required, max 200 characters |
+| Parameter | Meaning |
+| --- | --- |
+| `page`, `pageSize` | Pagination |
+| `search` | Case-insensitive title search |
+| `sort` | `0` newest, `1` oldest, `2` most viewed, `3` most liked |
+| `gameId` | Restrict to one game |
+| `tag` | Restrict to one tag |
 
-The owner is taken from the JWT, not from the request body.
+Upload flow:
+
+1. `POST /api/videos/uploads` with the title, file metadata, visibility, and optional game.
+2. Upload the video and thumbnail directly to the returned presigned URLs.
+3. `POST /api/videos/{publicId}/complete` to verify the stored objects and mark the clip ready.
+
+Media never passes through the API. `VideoVisibility` is `1` for public and `2` for private. Private
+clips remain in `/api/videos/mine` but are excluded from the feed, public user lists, and anonymous
+detail requests.
+
+### Games
+
+| Method | Route | Authentication | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/games` | No | Paginated game catalog |
+| `GET` | `/api/games/{id}` | No | One game |
+| `POST` | `/api/games` | `ADMIN` | Create a game |
+| `PUT` | `/api/games/{id}` | `ADMIN` | Rename a game |
+| `PUT` | `/api/games/{id}/cover` | `ADMIN` | Upload or replace a cover image |
+| `DELETE` | `/api/games/{id}/cover` | `ADMIN` | Remove a cover image |
+| `DELETE` | `/api/games/{id}` | `ADMIN` | Delete a game that is not in use |
 
 ## Data Model
 
-```mermaid
-erDiagram
-    USER ||--o{ VIDEO : uploads
+The core entities are:
 
-    USER {
-        string Id PK
-        string UserName
-        string Email
-        datetime CreateedOn
-    }
+- `User` — ASP.NET Identity user with display name, avatar, bio, timestamps, and role membership.
+- `Video` — public GUID identity, owner, game, storage keys, status, visibility, counters, and
+  soft-delete timestamp.
+- `Game` — normalized name and optional cover object key.
+- `Tag` / `VideoTag` — optional clip tagging.
+- `Comment`, `Like`, `Playlist`, `PlaylistItem`, `Follow`, `Notification`, and `VideoRendition` —
+  supporting social and media entities.
+- `RefreshToken`, `PasswordReset`, and `PendingRegistration` — authentication lifecycle records.
 
-    VIDEO {
-        int Id PK
-        string Title
-        string VideoUrl
-        string ThumbnailUrl
-        string UserId FK
-        datetime Created
-    }
-```
+Videos are addressed publicly by `PublicId` (a GUID). Internal numeric IDs remain inside the API
+except for games, which use numeric IDs in routes.
+
+## Frontend Notes
+
+- New code uses standalone components, `ChangeDetectionStrategy.OnPush`, `inject()`, signals, and
+  lazy-loaded feature routes.
+- Presentation pages call facades in `application/`; they never call repositories or `HttpClient`
+  directly.
+- Transport contracts, numeric enum mapping, and date conversion live in `infrastructure/`.
+- The access token is memory-only. The refresh token is isolated behind an `AuthTokenStorage` port
+  and currently persisted in `localStorage`.
+- Presigned uploads use `XMLHttpRequest` so progress and cancellation work correctly.
+- The production build points `apiBaseUrl` at `https://localhost:7120`; update
+  `Angular/src/environments/environment.ts` before deploying elsewhere.
+
+See [`Angular/ARCHITECTURE.md`](Angular/ARCHITECTURE.md) for the detailed layer rules and feature
+migration notes.
 
 ## Troubleshooting
 
-| Symptom | Cause / fix |
+| Symptom | Likely cause / fix |
 | --- | --- |
-| `502 Bad Gateway` on `http://localhost:4200/api/...` | The API is not running on `https://localhost:7120`. Start it with `dotnet run` in `API/`. |
-| Thumbnails or playback fail with `ERR_CONNECTION_REFUSED` on port `9000` | MinIO is not running, or the `clips-videos` bucket is missing. |
-| Browser warns about the API certificate | Use `npm start` (proxy) instead of calling `https://localhost:7120` directly, or run `dotnet dev-certs https --trust`. |
-| `400` on register | The email or user name already exists. |
-| API exits immediately on startup | `API/Env/config.json` is missing or an option failed validation (JWT key length, S3 fields). |
-| `dotnet ef` not found | `dotnet tool install --global dotnet-ef`. |
+| `502 Bad Gateway` on `http://localhost:4200/api/...` | The API is not running on `https://localhost:7120` |
+| API exits immediately | Missing or invalid `config.json`, email settings, JWT key, or OTP hash secret |
+| `dotnet ef` is not found | Install it with `dotnet tool install --global dotnet-ef` |
+| Upload fails before reaching the API | MinIO is down, the bucket is missing, or bucket CORS is incomplete |
+| Thumbnails return `404` | The bucket or object is missing; verify MinIO and `S3:BucketName` |
+| Registration email never arrives | Check the `Email` section and the API logs; respect the resend cooldown |
+| Browser warns about the API certificate | Use `npm start` for the proxy, or trust the development certificate |
+| Login reports the active-device limit | Revoke another session, raise `Authentication:MaxActiveDevices`, or use the existing device identity |
+| MinIO container reports `unhealthy` | Some images lack `mc`; verify `http://localhost:9000/minio/health/live` |
+
+## Before Deploying
+
+- Replace every development secret, including JWT, OTP hashing, S3, SMTP, PostgreSQL, and the seeded
+  admin password.
+- Set the production Angular `apiBaseUrl`, API CORS origins, JWT issuer/audience, and S3 settings.
+- Serve both applications over HTTPS and tighten the storage bucket policy.
+- Consider moving the refresh token from `localStorage` to an `HttpOnly`, `Secure`, `SameSite`
+  cookie before production use.

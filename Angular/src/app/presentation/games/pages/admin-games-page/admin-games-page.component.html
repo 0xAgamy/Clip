@@ -1,0 +1,216 @@
+<section class="page-container py-10 sm:py-14">
+  <header class="mb-8">
+    <span class="badge mb-3">Admin</span>
+    <h1 class="section-title">Manage games</h1>
+    <p class="muted mt-2 max-w-xl text-sm leading-relaxed">
+      Create, rename, and remove catalog entries, and give each game a cover image (JPG, PNG, or
+      WebP up to 5 MB). The API rejects a delete while clips are still assigned to that game.
+    </p>
+  </header>
+
+  <app-form-alert [message]="formError()" />
+  <app-form-alert [message]="notice()" tone="success" />
+
+  <form
+    class="surface-card mb-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-start"
+    [formGroup]="createForm"
+    (ngSubmit)="create()"
+    novalidate
+  >
+    <label class="flex-1">
+      <span class="form-label">New game name</span>
+      <input
+        type="text"
+        class="input-field"
+        formControlName="name"
+        maxlength="150"
+        placeholder="e.g. Hades II"
+      />
+      @if (createForm.controls.name.touched && createForm.controls.name.hasError('required')) {
+        <p class="form-error">Game name is required.</p>
+      }
+      @if (createForm.controls.name.touched && createForm.controls.name.hasError('maxlength')) {
+        <p class="form-error">Game name must be 150 characters or fewer.</p>
+      }
+    </label>
+    <button type="submit" class="btn btn-primary sm:mt-6" [disabled]="saving()">
+      {{ saving() ? 'Saving...' : 'Add game' }}
+    </button>
+  </form>
+
+  @if (catalog.error(); as error) {
+    <div class="surface-card p-6 text-center text-sm text-red-300">{{ error }}</div>
+  }
+
+  <div
+    class="surface-card overflow-hidden"
+    [attr.aria-busy]="catalog.loading()"
+    [class.opacity-60]="catalog.loading()"
+  >
+    @if (catalog.loading() && catalog.games().length === 0) {
+      <div class="divide-y divide-white/5" aria-busy="true">
+        @for (row of [0, 1, 2, 3]; track row) {
+          <div class="h-16 animate-pulse"></div>
+        }
+      </div>
+    } @else if (catalog.games().length === 0) {
+      <p class="muted p-6 text-center text-sm">
+        No games yet. Add the first one with the form above.
+      </p>
+    } @else {
+      <ul class="divide-y divide-white/5">
+        @for (game of catalog.games(); track game.id) {
+          <li class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+            @if (editingId() === game.id) {
+              <form
+                class="flex flex-1 flex-col gap-2 sm:flex-row sm:items-start"
+                [formGroup]="editForm"
+                (ngSubmit)="saveEdit(game.id)"
+                novalidate
+              >
+                <label class="flex-1">
+                  <span class="sr-only">Game name</span>
+                  <input
+                    type="text"
+                    class="input-field"
+                    formControlName="name"
+                    maxlength="150"
+                    autocomplete="off"
+                  />
+                  @if (
+                    editForm.controls.name.touched && editForm.controls.name.hasError('required')
+                  ) {
+                    <p class="form-error">Game name is required.</p>
+                  }
+                </label>
+                <div class="flex gap-2">
+                  <button
+                    type="submit"
+                    class="btn btn-primary px-3 py-1.5 text-xs"
+                    [disabled]="saving()"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost px-3 py-1.5 text-xs"
+                    (click)="cancelEdit()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <div class="flex min-w-0 flex-1 items-center gap-3">
+                <span
+                  class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#1b2437]"
+                >
+                  @if (game.coverUrl) {
+                    <img
+                      [src]="game.coverUrl"
+                      [alt]="game.name + ' cover'"
+                      loading="lazy"
+                      class="h-full w-full object-cover"
+                    />
+                  } @else {
+                    <span class="text-lg font-black uppercase text-indigo-300">
+                      {{ game.name.charAt(0) }}
+                    </span>
+                  }
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate font-semibold text-white" [title]="game.name">
+                    {{ game.name }}
+                  </p>
+                  <p class="muted text-xs">
+                    Game #{{ game.id }}
+                    @if (!game.coverUrl) {
+                      <span> &middot; no cover</span>
+                    }
+                  </p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="btn btn-ghost cursor-pointer px-3 py-1.5 text-xs">
+                  <span class="material-icons text-base">upload</span>
+                  {{ coverBusyId() === game.id ? 'Uploading...' : 'Cover image' }}
+                  <input
+                    type="file"
+                    class="sr-only"
+                    [accept]="coverAccept"
+                    [disabled]="coverBusyId() !== null || saving()"
+                    (change)="uploadCover(game.id, $event)"
+                  />
+                </label>
+                @if (game.coverUrl) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost px-3 py-1.5 text-xs"
+                    [disabled]="coverBusyId() !== null || saving()"
+                    (click)="removeCover(game.id)"
+                  >
+                    Remove cover
+                  </button>
+                }
+                @if (pendingDeleteId() === game.id) {
+                  <button
+                    type="button"
+                    class="btn btn-danger px-3 py-1.5 text-xs"
+                    [disabled]="saving()"
+                    (click)="confirmDelete(game.id)"
+                  >
+                    Confirm delete
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost px-3 py-1.5 text-xs"
+                    (click)="cancelDelete()"
+                  >
+                    Cancel
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn btn-ghost px-3 py-1.5 text-xs"
+                    (click)="startEdit(game.id, game.name)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost px-3 py-1.5 text-xs"
+                    (click)="requestDelete(game.id)"
+                  >
+                    Delete
+                  </button>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (catalog.totalPages() > 1) {
+    <div class="mt-6 flex items-center justify-between gap-3">
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="page() <= 1 || catalog.loading()"
+        (click)="goToPage(page() - 1)"
+      >
+        Previous
+      </button>
+      <span class="muted text-sm">Page {{ page() }} of {{ catalog.totalPages() }}</span>
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="page() >= catalog.totalPages() || catalog.loading()"
+        (click)="goToPage(page() + 1)"
+      >
+        Next
+      </button>
+    </div>
+  }
+</section>

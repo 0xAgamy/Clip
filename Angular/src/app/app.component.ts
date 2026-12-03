@@ -1,29 +1,11 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { UserServices } from './user/services/user-services.service';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-root',
-  templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  standalone: true,
+  imports: [RouterOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<router-outlet />',
 })
-export class AppComponent implements OnInit {
-  constructor(public UserService: UserServices) {}
-  ngOnInit(): void {
-    this.RefreshUser();
-  }
-  private RefreshUser() {
-    const jwt = this.UserService.getJWT();
-    if (jwt) {
-      this.UserService.RefreshUser(jwt).subscribe({
-        next: () => {},
-        error: () => {
-          this.UserService.Logout();
-        },
-      });
-    } else {
-      this.UserService.RefreshUser(null).subscribe();
-    }
-  }
-}
+export class AppComponent {}

@@ -1,0 +1,97 @@
+<app-auth-card
+  title="Create your account"
+  subtitle="We will send a verification code to your email before your account is activated."
+>
+  <app-form-alert [message]="formError()" />
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4" novalidate>
+    <div>
+      <label class="form-label" for="register-name">Display name</label>
+      <input
+        id="register-name"
+        type="text"
+        class="input-field"
+        formControlName="userName"
+        placeholder="How should we call you?"
+        autocomplete="nickname"
+      />
+      @if (form.controls.userName.touched && form.controls.userName.hasError('required')) {
+        <p class="form-error">Display name is required.</p>
+      }
+      @if (form.controls.userName.touched && form.controls.userName.hasError('maxlength')) {
+        <p class="form-error">Display name must be 100 characters or fewer.</p>
+      }
+    </div>
+
+    <div>
+      <label class="form-label" for="register-email">Email</label>
+      <input
+        id="register-email"
+        type="email"
+        class="input-field"
+        formControlName="email"
+        placeholder="you@example.com"
+        autocomplete="email"
+      />
+      @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+        <p class="form-error">Email is required.</p>
+      }
+      @if (form.controls.email.touched && form.controls.email.hasError('email')) {
+        <p class="form-error">Enter a valid email address.</p>
+      }
+    </div>
+
+    <div>
+      <label class="form-label" for="register-password">Password</label>
+      <input
+        id="register-password"
+        type="password"
+        class="input-field"
+        formControlName="password"
+        placeholder="At least 6 characters"
+        autocomplete="new-password"
+      />
+      @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+        <p class="form-error">Password is required.</p>
+      }
+      @if (form.controls.password.touched && form.controls.password.hasError('minlength')) {
+        <p class="form-error">Password must be at least 6 characters.</p>
+      }
+    </div>
+
+    <div>
+      <label class="form-label" for="register-confirm">Confirm password</label>
+      <input
+        id="register-confirm"
+        type="password"
+        class="input-field"
+        formControlName="confirmPassword"
+        placeholder="Repeat your password"
+        autocomplete="new-password"
+      />
+      @if (form.controls.confirmPassword.touched && form.controls.confirmPassword.hasError('required')) {
+        <p class="form-error">Confirm your password.</p>
+      }
+      @if (
+        form.hasError('passwordsMismatch') &&
+        (form.controls.confirmPassword.touched || form.controls.password.touched)
+      ) {
+        <p class="form-error">Passwords do not match.</p>
+      }
+    </div>
+
+    <button type="submit" class="btn btn-primary w-full" [disabled]="submitting()">
+      {{ submitting() ? 'Creating account...' : 'Create account' }}
+    </button>
+  </form>
+
+  <div auth-footer>
+    Already have an account?
+    <a
+      routerLink="/auth/login"
+      [queryParams]="authLinksQuery"
+      class="font-medium text-indigo-300 transition hover:text-indigo-200"
+      >Sign in</a
+    >
+  </div>
+</app-auth-card>
