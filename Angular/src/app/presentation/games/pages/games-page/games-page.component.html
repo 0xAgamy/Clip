@@ -81,12 +81,9 @@
               }
             </div>
             <div class="flex items-center justify-between gap-3 p-4">
-              <div class="min-w-0">
-                <p class="truncate font-semibold text-white" [title]="game.name">
-                  {{ game.name }}
-                </p>
-                <p class="muted mt-1 text-xs">Game #{{ game.id }}</p>
-              </div>
+              <p class="min-w-0 truncate font-semibold text-white" [title]="game.name">
+                {{ game.name }}
+              </p>
               <span
                 class="shrink-0 text-xs font-semibold text-indigo-300 group-hover:text-indigo-200"
               >
