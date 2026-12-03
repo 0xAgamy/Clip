@@ -137,7 +137,7 @@
                   <input
                     type="file"
                     class="sr-only"
-                    accept="image/jpeg,image/png,image/webp"
+                    [accept]="coverAccept"
                     [disabled]="coverBusyId() !== null || saving()"
                     (change)="uploadCover(game.id, $event)"
                   />

@@ -11,6 +11,7 @@ import { GamesFacade } from '@application/games/games.facade';
 import { toUserMessage } from '@application/common/to-user-message';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
 import { filter, fromEvent } from 'rxjs';
+import { COVER_FILE_ACCEPT, validateCoverFile } from './cover-file.validation';
 
 const PAGE_SIZE = 20;
 
@@ -41,6 +42,7 @@ export class AdminGamesPageComponent {
   protected readonly editingId = signal<number | null>(null);
   protected readonly pendingDeleteId = signal<number | null>(null);
   protected readonly coverBusyId = signal<number | null>(null);
+  protected readonly coverAccept = COVER_FILE_ACCEPT;
 
   constructor() {
     void this.loadCatalog();
@@ -102,9 +104,16 @@ export class AdminGamesPageComponent {
       return;
     }
 
-    this.coverBusyId.set(id);
     this.formError.set(null);
     this.notice.set(null);
+
+    const validationError = validateCoverFile(file);
+    if (validationError) {
+      this.formError.set(validationError);
+      return;
+    }
+
+    this.coverBusyId.set(id);
 
     try {
       await this.games.uploadCover(id, file);
