@@ -10,6 +10,8 @@ import {
 import { GameRepository } from './ports/game.repository';
 
 const DEFAULT_PAGE_SIZE = 100;
+/** Cover URLs are presigned for 120 minutes; refresh the catalog well before that. */
+const CACHE_TTL_MS = 30 * 60 * 1000;
 
 @Injectable({ providedIn: 'root' })
 export class GamesFacade {
@@ -19,6 +21,7 @@ export class GamesFacade {
   private readonly errorState = signal<string | null>(null);
 
   private cacheKey: string | null = null;
+  private cachedAt = 0;
   /** Guards the catalog from a slow, stale search response. */
   private sequence = 0;
 
@@ -41,7 +44,11 @@ export class GamesFacade {
     };
     const key = `${normalized.page}:${normalized.pageSize}:${normalized.search}`;
 
-    if (this.catalog() !== null && this.cacheKey === key) {
+    if (
+      this.catalog() !== null &&
+      this.cacheKey === key &&
+      Date.now() - this.cachedAt < CACHE_TTL_MS
+    ) {
       // A cached result wins over any older request that is still in flight.
       this.sequence++;
       this.loadingState.set(false);
@@ -61,6 +68,7 @@ export class GamesFacade {
 
       this.catalog.set(result);
       this.cacheKey = key;
+      this.cachedAt = Date.now();
     } catch (error) {
       if (sequence !== this.sequence) {
         return;
@@ -117,6 +125,7 @@ export class GamesFacade {
     this.sequence++;
     this.catalog.set(null);
     this.cacheKey = null;
+    this.cachedAt = 0;
     this.loadingState.set(false);
   }
 }

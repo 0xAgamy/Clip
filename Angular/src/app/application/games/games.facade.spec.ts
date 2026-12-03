@@ -110,6 +110,23 @@ describe('GamesFacade', () => {
     expect(facade.loading()).toBe(false);
   });
 
+  it('refreshes the catalog once the cached cover URLs are too old', async () => {
+    repository.getGames
+      .mockResolvedValueOnce(page([game(1, 'Halo')]))
+      .mockResolvedValueOnce(page([game(1, 'Halo')]));
+
+    vi.useFakeTimers();
+    try {
+      await facade.load();
+      vi.advanceTimersByTime(31 * 60 * 1000);
+      await facade.load();
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(repository.getGames).toHaveBeenCalledTimes(2);
+  });
+
   it('surfaces an API message and rethrows when the catalog fails', async () => {
     const error = new ApiError(500, 'Catalog is down');
     repository.getGames.mockRejectedValue(error);
