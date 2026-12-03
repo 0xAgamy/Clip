@@ -124,6 +124,7 @@ function summary(publicId: string): VideoSummary {
     likeCount: 0,
     commentCount: 0,
     createdAt: new Date('2026-12-01T00:00:00Z'),
+    visibility: 'public',
     ownerDisplayName: 'Ada',
   };
 }

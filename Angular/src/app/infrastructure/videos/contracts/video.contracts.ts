@@ -7,6 +7,8 @@ export interface VideoListItemContract {
   readonly likeCount: number;
   readonly commentCount: number;
   readonly createdAt: string;
+  /** Numeric .NET enum: 1 Public, 2 Private. */
+  readonly visibility: number;
   readonly ownerDisplayName: string;
 }
 

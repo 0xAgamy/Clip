@@ -63,12 +63,14 @@ describe('video mappers', () => {
       likeCount: 1,
       commentCount: 0,
       createdAt: '2026-05-06T07:08:09Z',
+      visibility: 2,
       ownerDisplayName: 'Grace',
     });
 
     expect(summary.publicId).toBe('pub-1');
     expect(summary.createdAt).toBeInstanceOf(Date);
     expect(summary.createdAt.toISOString()).toBe('2026-05-06T07:08:09.000Z');
+    expect(summary.visibility).toBe('private');
     expect(summary.ownerDisplayName).toBe('Grace');
   });
 

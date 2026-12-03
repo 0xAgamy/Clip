@@ -52,6 +52,7 @@ export function toVideoSummary(contract: VideoListItemContract): VideoSummary {
     likeCount: contract.likeCount,
     commentCount: contract.commentCount,
     createdAt: new Date(contract.createdAt),
+    visibility: toVideoVisibility(contract.visibility),
     ownerDisplayName: contract.ownerDisplayName,
   };
 }

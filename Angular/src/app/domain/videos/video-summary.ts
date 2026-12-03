@@ -1,3 +1,5 @@
+import { VideoVisibility } from './video-enums';
+
 export interface VideoSummary {
   readonly publicId: string;
   readonly title: string;
@@ -7,5 +9,6 @@ export interface VideoSummary {
   readonly likeCount: number;
   readonly commentCount: number;
   readonly createdAt: Date;
+  readonly visibility: VideoVisibility;
   readonly ownerDisplayName: string;
 }
