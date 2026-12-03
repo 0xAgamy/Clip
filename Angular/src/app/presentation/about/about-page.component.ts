@@ -87,9 +87,16 @@ interface AboutStep {
       >
         <div>
           <h2 class="text-xl font-bold text-white">Ready to share a highlight?</h2>
-          <p class="muted mt-1 text-sm">
-            Sign in to upload, manage your library, and choose who gets to see each clip.
-          </p>
+          @if (auth.isAuthenticated()) {
+            <p class="muted mt-1 text-sm">
+              Upload a new moment, keep your library organized, and choose who gets to see each
+              clip.
+            </p>
+          } @else {
+            <p class="muted mt-1 text-sm">
+              Sign in to upload clips, manage your library, and choose who gets to see each clip.
+            </p>
+          }
         </div>
         @if (auth.isAuthenticated()) {
           <a routerLink="/manage" class="btn btn-primary shrink-0">Open your library</a>
