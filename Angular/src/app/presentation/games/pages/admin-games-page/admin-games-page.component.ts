@@ -1,13 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GamesFacade } from '@application/games/games.facade';
 import { toUserMessage } from '@application/common/to-user-message';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
+import { filter, fromEvent } from 'rxjs';
 
 const PAGE_SIZE = 20;
 
@@ -21,6 +24,7 @@ const PAGE_SIZE = 20;
 export class AdminGamesPageComponent {
   private readonly games = inject(GamesFacade);
   private readonly formBuilder = inject(NonNullableFormBuilder);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly catalog = this.games;
   protected readonly createForm = this.formBuilder.group({
@@ -40,6 +44,14 @@ export class AdminGamesPageComponent {
 
   constructor() {
     void this.loadCatalog();
+
+    // Presigned cover URLs outlive this component, so refresh after the cache expires.
+    fromEvent(this.document, 'visibilitychange')
+      .pipe(
+        filter(() => this.document.visibilityState === 'visible'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => void this.loadCatalog());
   }
 
   protected async create(): Promise<void> {

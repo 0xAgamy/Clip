@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   inject,
   signal,
 } from '@angular/core';
@@ -9,7 +10,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthFacade } from '@application/auth/auth.facade';
 import { GamesFacade } from '@application/games/games.facade';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { debounceTime, distinctUntilChanged, filter, fromEvent } from 'rxjs';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const PAGE_SIZE = 24;
@@ -29,6 +30,7 @@ export class GamesPageComponent {
   protected readonly skeletons = SKELETON_ROWS;
   protected readonly page = signal(1);
   protected readonly retrying = signal(false);
+  private readonly document = inject(DOCUMENT);
 
   constructor() {
     void this.load();
@@ -43,6 +45,14 @@ export class GamesPageComponent {
         this.page.set(1);
         void this.load();
       });
+
+    // Presigned cover URLs outlive this component, so refresh after the cache expires.
+    fromEvent(this.document, 'visibilitychange')
+      .pipe(
+        filter(() => this.document.visibilityState === 'visible'),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => void this.load());
   }
 
   protected goToPage(page: number): void {
