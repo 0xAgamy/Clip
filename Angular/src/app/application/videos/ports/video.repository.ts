@@ -11,10 +11,7 @@ import {
 export abstract class VideoRepository {
   abstract getFeed(query: VideoQuery): Promise<PagedResult<VideoSummary>>;
 
-  abstract getUserVideos(
-    userId: string,
-    query: VideoQuery,
-  ): Promise<PagedResult<VideoSummary>>;
+  abstract getMyVideos(query: VideoQuery): Promise<PagedResult<VideoSummary>>;
 
   abstract getById(publicId: string): Promise<VideoDetails>;
 

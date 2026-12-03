@@ -99,11 +99,11 @@ describe('VideosFacade', () => {
 
   it('removes a deleted clip from the feed and the user library', async () => {
     repository.getFeed.mockResolvedValue(page([summary('a'), summary('b')], 2));
-    repository.getUserVideos.mockResolvedValue(page([summary('a')], 1));
+    repository.getMyVideos.mockResolvedValue(page([summary('a')], 1));
     repository.delete.mockResolvedValue(undefined);
 
     await facade.loadFeed();
-    await facade.loadMine('user-1');
+    await facade.loadMine();
     await facade.deleteVideo('a');
 
     expect(repository.delete).toHaveBeenCalledWith('a');
@@ -172,7 +172,7 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
 
 class FakeVideoRepository extends VideoRepository {
   getFeed = vi.fn<VideoRepository['getFeed']>();
-  getUserVideos = vi.fn<VideoRepository['getUserVideos']>();
+  getMyVideos = vi.fn<VideoRepository['getMyVideos']>();
   getById = vi.fn<VideoRepository['getById']>();
   getRelated = vi.fn<VideoRepository['getRelated']>();
   createUpload = vi.fn<VideoRepository['createUpload']>();

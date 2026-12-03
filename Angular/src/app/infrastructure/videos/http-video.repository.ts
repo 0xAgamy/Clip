@@ -39,12 +39,9 @@ export class HttpVideoRepository implements VideoRepository {
     return toVideoPage(contract);
   }
 
-  async getUserVideos(
-    userId: string,
-    query: VideoQuery,
-  ): Promise<PagedResult<VideoSummary>> {
+  async getMyVideos(query: VideoQuery): Promise<PagedResult<VideoSummary>> {
     const contract = await this.api.get<PagedResultContract<VideoListItemContract>>(
-      `/api/videos/users/${encodeURIComponent(userId)}`,
+      '/api/videos/mine',
       toParams(query),
     );
 

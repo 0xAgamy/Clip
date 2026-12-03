@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AuthFacade } from '@application/auth/auth.facade';
 import { toUserMessage } from '@application/common/to-user-message';
 import { VideosFacade } from '@application/videos/videos.facade';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
@@ -18,7 +17,6 @@ const PAGE_SIZE = 12;
 })
 export class ManagePageComponent {
   private readonly videos = inject(VideosFacade);
-  private readonly auth = inject(AuthFacade);
   private readonly toast = inject(ToastService);
 
   protected readonly state = this.videos;
@@ -27,10 +25,6 @@ export class ManagePageComponent {
   protected readonly pendingDeleteId = signal<string | null>(null);
   protected readonly deletingId = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
-
-  protected readonly displayName = computed(
-    () => this.auth.user()?.displayName ?? 'you',
-  );
 
   constructor() {
     void this.reload();
@@ -74,13 +68,8 @@ export class ManagePageComponent {
   }
 
   private async reload(): Promise<void> {
-    const user = this.auth.user();
-    if (!user) {
-      return;
-    }
-
     try {
-      await this.videos.loadMine(user.id, { page: this.page(), pageSize: PAGE_SIZE });
+      await this.videos.loadMine({ page: this.page(), pageSize: PAGE_SIZE });
     } catch {
       // The facade exposes the error message; the page only renders it.
     }

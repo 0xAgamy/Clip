@@ -64,13 +64,13 @@ export class VideosFacade {
     }
   }
 
-  async loadMine(userId: string, query: VideoQuery = {}): Promise<void> {
+  async loadMine(query: VideoQuery = {}): Promise<void> {
     const sequence = ++this.mineSequence;
     this.mineLoadingState.set(true);
     this.mineErrorState.set(null);
 
     try {
-      const result = await this.repository.getUserVideos(userId, query);
+      const result = await this.repository.getMyVideos(query);
       if (sequence !== this.mineSequence) {
         return;
       }
