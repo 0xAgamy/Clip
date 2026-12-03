@@ -1,3 +1,5 @@
+using Clips.Domain.Enums;
+
 namespace Clips.Application.DTOs.Video;
 
 public sealed class VideoListItemDto
@@ -17,6 +19,8 @@ public sealed class VideoListItemDto
     public int CommentCount { get; init; }
 
     public DateTime CreatedAt { get; init; }
+
+    public VideoVisibility Visibility { get; init; }
 
     public string OwnerDisplayName { get; init; } = string.Empty;
 }

@@ -789,6 +789,7 @@ namespace Clips.Infrastructure.Services
                     LikeCount = video.LikeCount,
                     CommentCount = video.CommentCount,
                     CreatedAt = video.CreatedAt,
+                    Visibility = video.Visibility,
                     OwnerDisplayName = video.User.DisplayName
                 });
             }
