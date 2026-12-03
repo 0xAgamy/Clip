@@ -11,27 +11,17 @@ import { Game } from '@domain/games/game';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="mr-1 text-xs font-semibold uppercase tracking-wider text-gray-500">Game</span>
-      <button
-        type="button"
-        [class]="chipClass(selectedId() === null)"
-        [attr.aria-pressed]="selectedId() === null"
-        (click)="select(null)"
-      >
-        All games
-      </button>
-      @for (game of games(); track game.id) {
-        <button
-          type="button"
-          [class]="chipClass(selectedId() === game.id)"
-          [attr.aria-pressed]="selectedId() === game.id"
-          (click)="select(game.id)"
-        >
-          {{ game.name }}
-        </button>
-      }
-    </div>
+    <label class="block sm:max-w-sm">
+      <span class="form-label">Game</span>
+      <select class="input-field" (change)="selectFromEvent($event)">
+        <option value="" [selected]="selectedId() === null">All games</option>
+        @for (game of games(); track game.id) {
+          <option [value]="game.id" [selected]="selectedId() === game.id">
+            {{ game.name }}
+          </option>
+        }
+      </select>
+    </label>
   `,
 })
 export class GameFilterComponent {
@@ -39,10 +29,9 @@ export class GameFilterComponent {
   readonly selectedId = input<number | null>(null);
   readonly selectionChange = output<number | null>();
 
-  protected chipClass(active: boolean): string {
-    return active
-      ? 'btn btn-primary px-3 py-1.5 text-xs'
-      : 'btn btn-ghost px-3 py-1.5 text-xs';
+  protected selectFromEvent(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.select(value === '' ? null : Number(value));
   }
 
   protected select(id: number | null): void {

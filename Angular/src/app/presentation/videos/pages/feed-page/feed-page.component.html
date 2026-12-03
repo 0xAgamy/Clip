@@ -57,7 +57,7 @@
     </div>
 
     <app-game-filter
-      [games]="games.games()"
+      [games]="filterGames()"
       [selectedId]="selectedGameId()"
       (selectionChange)="applyGameFilter($event)"
     />

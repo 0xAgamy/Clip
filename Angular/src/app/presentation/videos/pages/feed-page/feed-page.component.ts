@@ -14,6 +14,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { GamesFacade } from '@application/games/games.facade';
 import { VideosFacade } from '@application/videos/videos.facade';
+import { Game } from '@domain/games/game';
 import { VideoSort } from '@domain/videos/video-enums';
 import { GameFilterComponent } from '@presentation/videos/components/game-filter/game-filter.component';
 import { VideoCardComponent } from '@presentation/videos/components/video-card/video-card.component';
@@ -59,6 +60,14 @@ export class FeedPageComponent {
   protected readonly searchTerm = signal('');
   protected readonly sort = signal<VideoSort>('newest');
   protected readonly selectedGame = computed(() => this.games.findById(this.selectedGameId()));
+  protected readonly filterGames = computed<readonly Game[]>(() => {
+    const games = this.games.games();
+    const selected = this.selectedGame();
+
+    return selected && !games.some((game) => game.id === selected.id)
+      ? [selected, ...games]
+      : games;
+  });
   protected readonly hasFilters = computed(
     () => this.searchTerm() !== '' || this.selectedGameId() !== null || this.sort() !== 'newest',
   );
