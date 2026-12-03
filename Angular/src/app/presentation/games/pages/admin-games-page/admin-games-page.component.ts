@@ -9,6 +9,8 @@ import { GamesFacade } from '@application/games/games.facade';
 import { toUserMessage } from '@application/common/to-user-message';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
 
+const PAGE_SIZE = 20;
+
 @Component({
   selector: 'app-admin-games-page',
   standalone: true,
@@ -29,6 +31,7 @@ export class AdminGamesPageComponent {
   });
 
   protected readonly saving = signal(false);
+  protected readonly page = signal(1);
   protected readonly formError = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
   protected readonly editingId = signal<number | null>(null);
@@ -133,6 +136,16 @@ export class AdminGamesPageComponent {
     this.pendingDeleteId.set(null);
   }
 
+  protected goToPage(page: number): void {
+    const totalPages = this.catalog.totalPages();
+    if (page < 1 || page > totalPages || page === this.page()) {
+      return;
+    }
+
+    this.page.set(page);
+    void this.loadCatalog();
+  }
+
   protected async confirmDelete(id: number): Promise<void> {
     if (await this.mutate(() => this.games.deleteGame(id), 'Game deleted.')) {
       this.pendingDeleteId.set(null);
@@ -165,9 +178,17 @@ export class AdminGamesPageComponent {
 
   private async loadCatalog(): Promise<void> {
     try {
-      await this.games.load();
+      await this.games.load({ page: this.page(), pageSize: PAGE_SIZE });
     } catch {
       // The facade exposes the error message; the page only renders it.
+      return;
+    }
+
+    // Deleting the last row on a page leaves it empty; step back to the last page.
+    const totalPages = this.catalog.totalPages();
+    if (totalPages > 0 && this.page() > totalPages) {
+      this.page.set(totalPages);
+      await this.loadCatalog();
     }
   }
 }

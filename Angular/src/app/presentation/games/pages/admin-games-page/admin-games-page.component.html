@@ -42,7 +42,11 @@
     <div class="surface-card p-6 text-center text-sm text-red-300">{{ error }}</div>
   }
 
-  <div class="surface-card overflow-hidden">
+  <div
+    class="surface-card overflow-hidden"
+    [attr.aria-busy]="catalog.loading()"
+    [class.opacity-60]="catalog.loading()"
+  >
     @if (catalog.loading() && catalog.games().length === 0) {
       <div class="divide-y divide-white/5" aria-busy="true">
         @for (row of [0, 1, 2, 3]; track row) {
@@ -187,4 +191,26 @@
       </ul>
     }
   </div>
+
+  @if (catalog.totalPages() > 1) {
+    <div class="mt-6 flex items-center justify-between gap-3">
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="page() <= 1 || catalog.loading()"
+        (click)="goToPage(page() - 1)"
+      >
+        Previous
+      </button>
+      <span class="muted text-sm">Page {{ page() }} of {{ catalog.totalPages() }}</span>
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="page() >= catalog.totalPages() || catalog.loading()"
+        (click)="goToPage(page() + 1)"
+      >
+        Next
+      </button>
+    </div>
+  }
 </section>
