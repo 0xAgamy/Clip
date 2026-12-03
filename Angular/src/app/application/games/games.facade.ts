@@ -24,6 +24,8 @@ export class GamesFacade {
 
   readonly games = computed<readonly Game[]>(() => this.catalog()?.items ?? []);
   readonly totalCount = computed(() => this.catalog()?.totalCount ?? 0);
+  readonly page = computed(() => this.catalog()?.page ?? 1);
+  readonly totalPages = computed(() => this.catalog()?.totalPages ?? 0);
   readonly loading = this.loadingState.asReadonly();
   readonly error = this.errorState.asReadonly();
 

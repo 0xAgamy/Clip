@@ -53,7 +53,11 @@
       }
     </div>
   } @else {
-    <ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    <ul
+      class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+      [attr.aria-busy]="games.loading()"
+      [class.opacity-60]="games.loading()"
+    >
       @for (game of games.games(); track game.id) {
         <li>
           <a
@@ -93,5 +97,27 @@
         </li>
       }
     </ul>
+
+    @if (games.totalPages() > 1) {
+      <div class="mt-8 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          class="btn btn-ghost"
+          [disabled]="page() <= 1 || games.loading()"
+          (click)="goToPage(page() - 1)"
+        >
+          Previous
+        </button>
+        <span class="muted text-sm">Page {{ page() }} of {{ games.totalPages() }}</span>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          [disabled]="page() >= games.totalPages() || games.loading()"
+          (click)="goToPage(page() + 1)"
+        >
+          Next
+        </button>
+      </div>
+    }
   }
 </section>

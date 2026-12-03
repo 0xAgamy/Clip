@@ -35,6 +35,18 @@ describe('GamesFacade', () => {
     expect(facade.totalCount()).toBe(1);
   });
 
+  it('loads a specific page and exposes its paging metadata', async () => {
+    repository.getGames.mockResolvedValue(
+      page([game(25, 'Halo')], { page: 2, totalCount: 60, totalPages: 3 }),
+    );
+
+    await facade.load({ page: 2, pageSize: 24 });
+
+    expect(repository.getGames).toHaveBeenCalledWith({ page: 2, pageSize: 24, search: '' });
+    expect(facade.page()).toBe(2);
+    expect(facade.totalPages()).toBe(3);
+  });
+
   it('refetches when the search changes', async () => {
     repository.getGames
       .mockResolvedValueOnce(page([game(1, 'Halo')]))
@@ -156,13 +168,17 @@ function game(id: number, name: string): Game {
   return { id, name, coverUrl: null };
 }
 
-function page(items: readonly Game[]): PagedResult<Game> {
+function page(
+  items: readonly Game[],
+  overrides: Partial<PagedResult<Game>> = {},
+): PagedResult<Game> {
   return {
     items,
     page: 1,
     pageSize: 100,
     totalCount: items.length,
     totalPages: 1,
+    ...overrides,
   };
 }
 

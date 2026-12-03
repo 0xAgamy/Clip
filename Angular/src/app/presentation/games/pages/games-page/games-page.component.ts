@@ -12,6 +12,7 @@ import { GamesFacade } from '@application/games/games.facade';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 const SEARCH_DEBOUNCE_MS = 300;
+const PAGE_SIZE = 24;
 const SKELETON_ROWS = [0, 1, 2, 3, 4, 5, 6, 7];
 
 @Component({
@@ -26,6 +27,7 @@ export class GamesPageComponent {
   protected readonly auth = inject(AuthFacade);
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly skeletons = SKELETON_ROWS;
+  protected readonly page = signal(1);
   protected readonly retrying = signal(false);
 
   constructor() {
@@ -37,7 +39,20 @@ export class GamesPageComponent {
         distinctUntilChanged(),
         takeUntilDestroyed(),
       )
-      .subscribe(() => void this.load());
+      .subscribe(() => {
+        this.page.set(1);
+        void this.load();
+      });
+  }
+
+  protected goToPage(page: number): void {
+    const totalPages = this.games.totalPages();
+    if (page < 1 || page > totalPages || page === this.page()) {
+      return;
+    }
+
+    this.page.set(page);
+    void this.load();
   }
 
   protected async retry(): Promise<void> {
@@ -48,7 +63,11 @@ export class GamesPageComponent {
 
   private async load(): Promise<void> {
     try {
-      await this.games.load({ search: this.search.getRawValue() });
+      await this.games.load({
+        page: this.page(),
+        pageSize: PAGE_SIZE,
+        search: this.search.getRawValue(),
+      });
     } catch {
       // The facade exposes the error message; the page only renders it.
     }
