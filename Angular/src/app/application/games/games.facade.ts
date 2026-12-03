@@ -17,6 +17,7 @@ const CACHE_TTL_MS = 30 * 60 * 1000;
 export class GamesFacade {
   private readonly repository = inject(GameRepository);
   private readonly catalog = signal<PagedResult<Game> | null>(null);
+  private readonly lookup = signal<ReadonlyMap<number, Game>>(new Map());
   private readonly loadingState = signal(false);
   private readonly errorState = signal<string | null>(null);
 
@@ -88,7 +89,31 @@ export class GamesFacade {
       return null;
     }
 
-    return this.catalog()?.items.find((game) => game.id === id) ?? null;
+    const cached = this.catalog()?.items.find((game) => game.id === id);
+    return cached ?? this.lookup().get(id) ?? null;
+  }
+
+  /**
+   * Resolves a game that may be outside the cached page, such as a deep-linked
+   * feed filter. Failures fall back to no game rather than breaking the feed.
+   */
+  async resolveGame(id: number | null): Promise<Game | null> {
+    if (id === null) {
+      return null;
+    }
+
+    const cached = this.findById(id);
+    if (cached) {
+      return cached;
+    }
+
+    try {
+      const game = await this.repository.getById(id);
+      this.lookup.update((games) => new Map(games).set(game.id, game));
+      return game;
+    } catch {
+      return null;
+    }
   }
 
   async createGame(input: CreateGameInput): Promise<Game> {
@@ -124,6 +149,7 @@ export class GamesFacade {
     // Any read that started before the mutation is now stale.
     this.sequence++;
     this.catalog.set(null);
+    this.lookup.set(new Map());
     this.cacheKey = null;
     this.cachedAt = 0;
     this.loadingState.set(false);

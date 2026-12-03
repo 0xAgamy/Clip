@@ -179,6 +179,36 @@ describe('GamesFacade', () => {
     expect(facade.findById(null)).toBeNull();
     expect(facade.findById(99)).toBeNull();
   });
+
+  it('resolves a game outside the cached page by id', async () => {
+    repository.getGames.mockResolvedValue(page([game(1, 'Halo')]));
+    repository.getById.mockResolvedValue(game(500, 'Hades II'));
+
+    await facade.load();
+    expect(facade.findById(500)).toBeNull();
+
+    const resolved = await facade.resolveGame(500);
+
+    expect(repository.getById).toHaveBeenCalledWith(500);
+    expect(resolved?.name).toBe('Hades II');
+    expect(facade.findById(500)?.name).toBe('Hades II');
+  });
+
+  it('uses the catalog before fetching a game by id', async () => {
+    repository.getGames.mockResolvedValue(page([game(1, 'Halo')]));
+    await facade.load();
+
+    await expect(facade.resolveGame(1)).resolves.toEqual(game(1, 'Halo'));
+    expect(repository.getById).not.toHaveBeenCalled();
+    await expect(facade.resolveGame(null)).resolves.toBeNull();
+  });
+
+  it('returns null when a game lookup fails', async () => {
+    repository.getById.mockRejectedValue(new ApiError(404, 'Game not found.'));
+
+    await expect(facade.resolveGame(42)).resolves.toBeNull();
+    expect(facade.findById(42)).toBeNull();
+  });
 });
 
 function game(id: number, name: string): Game {

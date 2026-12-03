@@ -150,6 +150,7 @@ export class FeedPageComponent {
     this.selectedGameId.set(urlState.gameId);
     this.page.set(urlState.page);
 
+    void this.catalog.resolveGame(urlState.gameId);
     void this.reload();
 
     if (pageChanged) {
