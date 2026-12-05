@@ -1,4 +1,5 @@
 using Clips.Domain.Models;
+using FluentAssertions;
 
 namespace Clips.UnitTests.Domain;
 
@@ -10,6 +11,6 @@ public class GameTests
     [InlineData("League of Legends", "LEAGUE OF LEGENDS")]
     public void NormalizeName_TrimsAndUppercases(string value, string expected)
     {
-        Assert.Equal(expected, Game.NormalizeName(value));
+        Game.NormalizeName(value).Should().Be(expected);
     }
 }

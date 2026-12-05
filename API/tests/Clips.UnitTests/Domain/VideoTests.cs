@@ -1,5 +1,6 @@
 using Clips.Domain.Enums;
 using Clips.Domain.Models;
+using FluentAssertions;
 
 namespace Clips.UnitTests.Domain;
 
@@ -10,8 +11,8 @@ public class VideoTests
     {
         var video = new Video();
 
-        Assert.Equal(VideoStatus.PendingUpload, video.Status);
-        Assert.Equal(VideoVisibility.Public, video.Visibility);
+        video.Status.Should().Be(VideoStatus.PendingUpload);
+        video.Visibility.Should().Be(VideoVisibility.Public);
     }
 
     [Fact]
@@ -19,6 +20,6 @@ public class VideoTests
     {
         var video = new Video();
 
-        Assert.NotEqual(Guid.Empty, video.PublicId);
+        video.PublicId.Should().NotBe(Guid.Empty);
     }
 }
