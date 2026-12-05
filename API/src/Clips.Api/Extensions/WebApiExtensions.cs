@@ -1,3 +1,4 @@
+using Clips.Api.Middleware;
 using Clips.Application.models;
 using Clips.Domain.seeder;
 using Clips.Infrastructure.Persistence.Seeders;
@@ -57,6 +58,8 @@ public static class WebApiExtensions
 
     public static WebApplication UseApiPipeline(this WebApplication app)
     {
+        app.UseMiddleware<CorrelationIdMiddleware>();
+
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
@@ -72,6 +75,7 @@ public static class WebApiExtensions
         app.UseCors(policy => policy
             .AllowAnyHeader()
             .AllowAnyMethod()
+            .WithExposedHeaders(CorrelationIdMiddleware.HeaderName)
             .WithOrigins(origins));
 
         app.UseAuthentication();
