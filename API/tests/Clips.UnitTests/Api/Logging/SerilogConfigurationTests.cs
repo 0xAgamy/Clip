@@ -69,6 +69,29 @@ public class SerilogConfigurationTests
         act.Should().NotThrow();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FileSink_DoesNotEnableBufferedAndSharedTogether(
+        bool includeDevelopment)
+    {
+        var configuration = LoadConfiguration(includeDevelopment);
+
+        var fileSinks = configuration
+            .GetSection("Serilog:WriteTo")
+            .GetChildren()
+            .Where(section => section["Name"] == "File");
+
+        foreach (var sink in fileSinks)
+        {
+            var shared = sink.GetValue<bool>("Args:shared");
+            var buffered = sink.GetValue<bool>("Args:buffered");
+
+            (shared && buffered).Should().BeFalse(
+                "Serilog.Sinks.File rejects buffered writes when file sharing is enabled");
+        }
+    }
+
     private static IConfigurationRoot LoadConfiguration(bool includeDevelopment)
     {
         var builder = new ConfigurationBuilder()
