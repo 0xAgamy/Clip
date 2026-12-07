@@ -4,9 +4,11 @@ using Clips.Application.DTOs.Authentication;
 using Clips.Application.Interfaces;
 using Clips.Application.Interfaces.Authentication;
 using Clips.Application.Interfaces.Storage;
+using Clips.Application.Logging;
 using Clips.Application.models;
 using Clips.Domain.Enums;
 using Clips.Domain.Models;
+using Clips.Infrastructure.Logging;
 using Clips.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +16,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Clips.Infrastructure.Services.Authentication;
 
-public class AuthService : IAuthService
+public partial class AuthService : IAuthService
 {
     private readonly ApplicationDbContext _context;
     private readonly UserManager<User> _userManager;
@@ -44,17 +46,31 @@ public class AuthService : IAuthService
         if(string.IsNullOrWhiteSpace(request.Email) ||
             string.IsNullOrWhiteSpace(request.Password) ||
             string.IsNullOrWhiteSpace(request.DeviceId))
+        {
+                LogLoginRejected(
+                    _logger,
+                    LogSanitizer.MaskEmail(request.Email),
+                    reason: "MissingFields");
+
                 return ApiResponseGeneric<LoginResponseDto>.Fail("Email, Password & Device ID are Required");
+        }
         
 
         var email= request.Email.Trim();
         var user= await _userManager.FindByEmailAsync(email);
         if (user is null)
         {
+            LogLoginFailed(
+                _logger,
+                LogSanitizer.MaskEmail(email),
+                reason: "UserNotFound");
+
             return ApiResponseGeneric<LoginResponseDto>.Fail("Invalid Email or Password");
         }
         if(await _userManager.IsLockedOutAsync(user))
         {
+            LogLoginLockedOut(_logger, user.Id);
+
             return ApiResponseGeneric<LoginResponseDto>.Fail("Your Account is Temporarily Locked, Please try again later");
         }
         
@@ -62,13 +78,23 @@ public class AuthService : IAuthService
         if (!passwordValid)
         {
             await _userManager.AccessFailedAsync(user);
+
+            LogLoginFailed(
+                _logger,
+                LogSanitizer.MaskEmail(email),
+                reason: "InvalidPassword");
+
             return ApiResponseGeneric<LoginResponseDto>.Fail("Invalid Email or Password");
         }
 
         await _userManager.ResetAccessFailedCountAsync(user);
 
         if(!user.EmailConfirmed)
+        {
+            LogLoginUnverifiedEmail(_logger, user.Id);
+
             return ApiResponseGeneric<LoginResponseDto>.Fail("Your Email is not Verfied, please verify your email first");
+        }
         
         RefreshTokenResultDto refreshToken;
         try
@@ -84,6 +110,8 @@ public class AuthService : IAuthService
             );
         }catch (InvalidOperationException ex)
         {
+            LogLoginDeviceLimit(_logger, ex, user.Id);
+
             return ApiResponseGeneric<LoginResponseDto>.Fail(ex.Message);
         }
 
@@ -105,6 +133,8 @@ public class AuthService : IAuthService
             Roles = roles.ToList()
         };
 
+        LogLoginSucceeded(_logger, user.Id);
+
         return ApiResponseGeneric<LoginResponseDto>.Ok(
             response,
             "Login successful.");
@@ -115,21 +145,41 @@ public class AuthService : IAuthService
     {
         if (string.IsNullOrWhiteSpace(userId))
         {
+            LogAccountDeleteRejected(
+                _logger,
+                userId: null,
+                reason: "MissingUserId");
+
             return ApiResponse.Fail("User ID is required.");
         }
 
         if (string.IsNullOrWhiteSpace(request.Password))
         {
+            LogAccountDeleteRejected(
+                _logger,
+                userId,
+                reason: "MissingPassword");
+
             return ApiResponse.Fail(
                 "Password is required to delete the account.");
         }
         var user = await _userManager.FindByIdAsync(userId);
         if (user is null)
         {
+            LogAccountDeleteRejected(
+                _logger,
+                userId,
+                reason: "UserNotFound");
+
             return ApiResponse.Fail("User account was not found.");
         }
         if (await _userManager.IsLockedOutAsync(user))
         {
+            LogAccountDeleteRejected(
+                _logger,
+                userId,
+                reason: "LockedOut");
+
             return ApiResponse.Fail(
                 "Your account is temporarily locked. Please try again later.");
         }
@@ -141,6 +191,11 @@ public class AuthService : IAuthService
         {
         
             await _userManager.AccessFailedAsync(user);
+
+            LogAccountDeleteRejected(
+                _logger,
+                userId,
+                reason: "InvalidPassword");
 
             return ApiResponse.Fail("Incorrect password.");
         }
@@ -169,6 +224,8 @@ public class AuthService : IAuthService
         var deleteResult = await _userManager.DeleteAsync(user);
         if (!deleteResult.Succeeded)
         {
+            LogAccountDeleteFailed(_logger, userId);
+
             return ApiResponse.Fail(
                 string.Join(
                     " ",
@@ -188,13 +245,15 @@ public class AuthService : IAuthService
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(
+                LogAvatarCleanupFailed(
+                    _logger,
                     ex,
-                    "Failed to delete the avatar {AvatarKey} of deleted user {UserId}.",
                     user.AvatarKey,
                     userId);
             }
         }
+
+        LogAccountDeleted(_logger, userId);
 
         return ApiResponse.Ok(
             "Your account has been deleted successfully.");
@@ -206,6 +265,11 @@ public class AuthService : IAuthService
     {
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
         {
+            LogRefreshRejected(
+                _logger,
+                userId: null,
+                status: "MissingToken");
+
             return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Fail(
                 "Refresh token is required.");
         }
@@ -213,6 +277,11 @@ public class AuthService : IAuthService
         var rotation= await _refreshTokenService.RotateAsync(request.RefreshToken,cancellationToken);
         if(rotation.Status != RefreshTokenRotationStatus.Rotated || rotation.NewToken is null)
         {
+            LogRefreshRejected(
+                _logger,
+                userId: rotation.UserId,
+                status: rotation.Status.ToString());
+
             return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Fail("Invalid or Expired refresh token");
         }
 
@@ -221,18 +290,27 @@ public class AuthService : IAuthService
         if(user is null)
         {
             await KillRotatedSessionAsync(rotation,cancellationToken);
+
+            LogRefreshRejectedUserMissing(_logger, rotation.UserId);
+
             return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Fail("User account not found");
         }
             
         if (!user.EmailConfirmed)
         {
             await KillRotatedSessionAsync(rotation,cancellationToken);
+
+            LogRefreshRejectedUnverified(_logger, user.Id);
+
             return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Fail("Your email address is not verified.");
         }
 
         if(await _userManager.IsLockedOutAsync(user))
         {
              await KillRotatedSessionAsync(rotation,cancellationToken);
+
+             LogRefreshRejectedLockedOut(_logger, user.Id);
+
               return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Fail(
                 "Your account is temporarily locked.");
         }
@@ -244,6 +322,9 @@ public class AuthService : IAuthService
             RefreshToken=newToken.Token,
             RefreshTokenExpiresAtUtc=newToken.ExpiresAtUtc
         };
+
+        LogRefreshSucceeded(_logger, user.Id);
+
         return ApiResponseGeneric<RefreshAccessTokenResponseDto>.Ok(
             response,
             "Access token refreshed successfully.");
@@ -268,6 +349,8 @@ public class AuthService : IAuthService
     {
         if (string.IsNullOrWhiteSpace(userId))
         {
+            LogSessionsRevokeRejected(_logger, reason: "MissingUserId");
+
             return ApiResponse.Fail(
                 "User ID is required.");
         }
@@ -275,6 +358,8 @@ public class AuthService : IAuthService
         await _refreshTokenService.RevokeAllAsync(
             userId,
             cancellationToken);
+
+        LogSessionsRevoked(_logger, userId);
 
         return ApiResponse.Ok(
             "All sessions have been revoked.");
@@ -298,6 +383,8 @@ public class AuthService : IAuthService
     {
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
         {
+            LogLogoutRejected(_logger, reason: "MissingToken");
+
             return ApiResponse.Fail(
                 "Refresh token is required.");
         }
@@ -306,12 +393,17 @@ public class AuthService : IAuthService
             request.RefreshToken,
             cancellationToken);
 
-        return revoked
-            ? ApiResponse.Ok("Logged out successfully.")
-            : ApiResponse.Fail("Session not found or already ended.");
+        if (revoked)
+        {
+            LogLogoutSucceeded(_logger);
+
+            return ApiResponse.Ok("Logged out successfully.");
+        }
+
+        LogLogoutRejected(_logger, reason: "NotFound");
+
+        return ApiResponse.Fail("Session not found or already ended.");
     }
-
-
 
 
 
@@ -331,4 +423,162 @@ public class AuthService : IAuthService
                 cancellationToken);
         }
     }
+
+    [LoggerMessage(
+        EventId = LogEvents.LoginSucceeded,
+        Level = LogLevel.Information,
+        Message = "Login succeeded for user {UserId}.")]
+    private static partial void LogLoginSucceeded(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.LoginRejected,
+        Level = LogLevel.Warning,
+        Message = "Rejected login for {MaskedEmail} with reason {Reason}.")]
+    private static partial void LogLoginRejected(
+        ILogger logger,
+        string maskedEmail,
+        string reason);
+
+    [LoggerMessage(
+        EventId = LogEvents.LoginFailed,
+        Level = LogLevel.Warning,
+        Message = "Login failed for {MaskedEmail} with reason {Reason}.")]
+    private static partial void LogLoginFailed(
+        ILogger logger,
+        string maskedEmail,
+        string reason);
+
+    [LoggerMessage(
+        EventId = LogEvents.LoginLockedOut,
+        Level = LogLevel.Warning,
+        Message = "Login rejected because user {UserId} is locked out.")]
+    private static partial void LogLoginLockedOut(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.LoginUnverifiedEmail,
+        Level = LogLevel.Warning,
+        Message = "Login rejected because user {UserId} has not verified their email.")]
+    private static partial void LogLoginUnverifiedEmail(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.LoginDeviceLimitReached,
+        Level = LogLevel.Warning,
+        Message = "Login rejected because user {UserId} reached the active-device limit.")]
+    private static partial void LogLoginDeviceLimit(
+        ILogger logger,
+        Exception exception,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshSucceeded,
+        Level = LogLevel.Information,
+        Message = "Refreshed the access token for user {UserId}.")]
+    private static partial void LogRefreshSucceeded(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshRejected,
+        Level = LogLevel.Warning,
+        Message = "Rejected a token refresh for user {UserId} with status {Status}.")]
+    private static partial void LogRefreshRejected(
+        ILogger logger,
+        string? userId,
+        string status);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshRejectedUserMissing,
+        Level = LogLevel.Warning,
+        Message = "Rejected a token refresh because user {UserId} was not found.")]
+    private static partial void LogRefreshRejectedUserMissing(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshRejectedUnverified,
+        Level = LogLevel.Warning,
+        Message = "Rejected a token refresh because user {UserId} has not verified their email.")]
+    private static partial void LogRefreshRejectedUnverified(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshRejectedLockedOut,
+        Level = LogLevel.Warning,
+        Message = "Rejected a token refresh because user {UserId} is locked out.")]
+    private static partial void LogRefreshRejectedLockedOut(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.AccountDeleted,
+        Level = LogLevel.Information,
+        Message = "Deleted the account for user {UserId}.")]
+    private static partial void LogAccountDeleted(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.AccountDeleteRejected,
+        Level = LogLevel.Warning,
+        Message = "Rejected account deletion for user {UserId} with reason {Reason}.")]
+    private static partial void LogAccountDeleteRejected(
+        ILogger logger,
+        string? userId,
+        string reason);
+
+    [LoggerMessage(
+        EventId = LogEvents.AccountDeleteFailed,
+        Level = LogLevel.Warning,
+        Message = "Failed to delete the account for user {UserId}.")]
+    private static partial void LogAccountDeleteFailed(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.AvatarCleanupFailed,
+        Level = LogLevel.Warning,
+        Message = "Failed to delete the avatar {AvatarKey} of deleted user {UserId}.")]
+    private static partial void LogAvatarCleanupFailed(
+        ILogger logger,
+        Exception exception,
+        string avatarKey,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.LogoutSucceeded,
+        Level = LogLevel.Information,
+        Message = "Logged out a refresh-token session.")]
+    private static partial void LogLogoutSucceeded(
+        ILogger logger);
+
+    [LoggerMessage(
+        EventId = LogEvents.LogoutRejected,
+        Level = LogLevel.Warning,
+        Message = "Rejected logout with reason {Reason}.")]
+    private static partial void LogLogoutRejected(
+        ILogger logger,
+        string reason);
+
+    [LoggerMessage(
+        EventId = LogEvents.SessionsRevoked,
+        Level = LogLevel.Information,
+        Message = "Revoked all sessions for user {UserId}.")]
+    private static partial void LogSessionsRevoked(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.SessionsRevokeRejected,
+        Level = LogLevel.Warning,
+        Message = "Rejected revoking all sessions with reason {Reason}.")]
+    private static partial void LogSessionsRevokeRejected(
+        ILogger logger,
+        string reason);
 }
