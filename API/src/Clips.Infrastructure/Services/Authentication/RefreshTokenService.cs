@@ -4,25 +4,34 @@ using System.Text;
 using Clips.Application.DTOs.Authentication;
 using Clips.Application.Interfaces;
 using Clips.Application.Interfaces.Authentication;
+using Clips.Application.Logging;
 using Clips.Application.Settings;
 using Clips.Domain.Enums;
 using Clips.Domain.Models;
 using Clips.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Clips.Infrastructure.Services.Authentication;
 
-public class RefreshTokenService : IRefreshTokenService
+public partial class RefreshTokenService : IRefreshTokenService
 {
     private readonly ApplicationDbContext _context;
     private readonly  jwtSettings _jwtSettings;
     private readonly  AuthSettings _authSettings;
-    public RefreshTokenService(ApplicationDbContext context,  IOptions<jwtSettings> jwtSettings, AuthSettings authSettings)
+    private readonly ILogger<RefreshTokenService> _logger;
+
+    public RefreshTokenService(
+        ApplicationDbContext context,
+        IOptions<jwtSettings> jwtSettings,
+        AuthSettings authSettings,
+        ILogger<RefreshTokenService> logger)
     {
         _context=context;
         _jwtSettings=jwtSettings.Value;
         _authSettings=authSettings;
+        _logger=logger;
     }
 
     public async Task<RefreshTokenResultDto> CreateAsync(CreateRefreshTokenDto request, CancellationToken cancellationToken = default)
@@ -51,6 +60,11 @@ public class RefreshTokenService : IRefreshTokenService
 
         if (otherActiveDevicesCount >= _authSettings.MaxActiveDevices)
         {
+            LogDeviceLimitReached(
+                _logger,
+                request.UserId,
+                _authSettings.MaxActiveDevices);
+
             throw new InvalidOperationException(
                 "Maximum active devices limit reached.");
         }
@@ -88,6 +102,8 @@ public class RefreshTokenService : IRefreshTokenService
 
         await transaction.CommitAsync(cancellationToken);
 
+        LogTokenCreated(_logger, entity.UserId);
+
         return new RefreshTokenResultDto
         {
             Token = rawToken,
@@ -110,6 +126,8 @@ public class RefreshTokenService : IRefreshTokenService
                 update => update
                     .SetProperty(x => x.RevokedAtUtc, now),
                 cancellationToken);
+
+        LogTokensRevoked(_logger, userId);
     }
 
     public async Task<bool> RevokeAsync(string userId, string deviceId, CancellationToken cancellationToken = default)
@@ -122,7 +140,10 @@ public class RefreshTokenService : IRefreshTokenService
             .ToListAsync(cancellationToken);
 
         if (tokens.Count == 0)
+        {
+            LogTokenRejected(_logger, userId, "NotFound");
             return false;
+        }
 
         var now = DateTime.UtcNow;
 
@@ -133,13 +154,18 @@ public class RefreshTokenService : IRefreshTokenService
 
         await _context.SaveChangesAsync(cancellationToken);
 
+        LogTokenRevoked(_logger, userId);
+
         return true;
     }
 
     public async Task<bool> RevokeByTokenAsync(string token, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(token))
-        return false;
+        {
+            LogTokenRejected(_logger, userId: null, reason: "Empty");
+            return false;
+        }
 
         var tokenHash = HashToken(token);
         var now = DateTime.UtcNow;
@@ -152,6 +178,16 @@ public class RefreshTokenService : IRefreshTokenService
                 update => update
                     .SetProperty(x => x.RevokedAtUtc, now),
                 cancellationToken);
+
+        if (revokedRows > 0)
+        {
+            LogTokenRevokedByToken(_logger);
+        }
+        else
+        {
+            LogTokenRejected(_logger, userId: null, reason: "NotFound");
+        }
+
         return revokedRows > 0;
         
 
@@ -161,6 +197,8 @@ public class RefreshTokenService : IRefreshTokenService
     {
         if (string.IsNullOrWhiteSpace(token))
         {
+            LogTokenRejected(_logger, userId: null, reason: "Empty");
+
             return new RefreshTokenRotationResultDto
             {
                 Status = RefreshTokenRotationStatus.Invalid
@@ -178,6 +216,8 @@ public class RefreshTokenService : IRefreshTokenService
 
             if (entity is null)
             {
+                LogTokenRejected(_logger, userId: null, reason: "NotFound");
+
                 return new RefreshTokenRotationResultDto
                 {
                     Status = RefreshTokenRotationStatus.Invalid
@@ -195,7 +235,7 @@ public class RefreshTokenService : IRefreshTokenService
                 {
                     if (now > graceEndsAt)
                     {
-                        
+                        LogTokenReuseDetected(_logger, entity.UserId);
 
                         await RevokeAllAsync(entity.UserId, cancellationToken);
 
@@ -219,6 +259,10 @@ public class RefreshTokenService : IRefreshTokenService
                     continue;
                 }
 
+                LogTokenRejected(
+                    _logger,
+                    entity.UserId,
+                    reason: "Revoked");
 
                 return new RefreshTokenRotationResultDto
                 {
@@ -231,6 +275,11 @@ public class RefreshTokenService : IRefreshTokenService
             // Expired tokens cannot be redeemed.
             if (entity.ExpiresAtUtc <= now)
             {
+                LogTokenRejected(
+                    _logger,
+                    entity.UserId,
+                    reason: "Expired");
+
                 return new RefreshTokenRotationResultDto
                 {
                     Status = RefreshTokenRotationStatus.Invalid,
@@ -251,6 +300,8 @@ public class RefreshTokenService : IRefreshTokenService
 
 
         }
+
+        LogTokenRejected(_logger, userId: null, reason: "Contention");
 
         return new RefreshTokenRotationResultDto
         {
@@ -314,6 +365,8 @@ public class RefreshTokenService : IRefreshTokenService
         await _context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
+        LogTokenRotated(_logger, entity.UserId, withinGrace);
+
         return new RefreshTokenRotationResultDto
         {
             Status = RefreshTokenRotationStatus.Rotated,
@@ -341,4 +394,70 @@ public class RefreshTokenService : IRefreshTokenService
         return Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(token)));
     }
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshTokenCreated,
+        Level = LogLevel.Information,
+        Message = "Created a refresh-token session for user {UserId}.")]
+    private static partial void LogTokenCreated(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshTokenDeviceLimitReached,
+        Level = LogLevel.Warning,
+        Message = "User {UserId} reached the maximum of {MaxActiveDevices} active devices.")]
+    private static partial void LogDeviceLimitReached(
+        ILogger logger,
+        string userId,
+        int maxActiveDevices);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshTokenRevoked,
+        Level = LogLevel.Information,
+        Message = "Revoked refresh-token sessions for user {UserId} on one device.")]
+    private static partial void LogTokenRevoked(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshTokensRevoked,
+        Level = LogLevel.Information,
+        Message = "Revoked all active refresh-token sessions for user {UserId}.")]
+    private static partial void LogTokensRevoked(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshTokenRevokedByToken,
+        Level = LogLevel.Information,
+        Message = "Revoked a refresh-token session by token.")]
+    private static partial void LogTokenRevokedByToken(
+        ILogger logger);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshTokenRotated,
+        Level = LogLevel.Information,
+        Message = "Rotated a refresh token for user {UserId} (within grace: {WithinGrace}).")]
+    private static partial void LogTokenRotated(
+        ILogger logger,
+        string userId,
+        bool withinGrace);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshTokenReuseDetected,
+        Level = LogLevel.Warning,
+        Message = "Detected reuse of a rotated refresh token for user {UserId} outside the grace window.")]
+    private static partial void LogTokenReuseDetected(
+        ILogger logger,
+        string userId);
+
+    [LoggerMessage(
+        EventId = LogEvents.RefreshTokenRejected,
+        Level = LogLevel.Debug,
+        Message = "Rejected a refresh token for user {UserId} with reason {Reason}.")]
+    private static partial void LogTokenRejected(
+        ILogger logger,
+        string? userId,
+        string reason);
 }
