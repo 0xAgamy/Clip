@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using Serilog.Events;
 
 namespace Clips.UnitTests.Infrastructure.Services;
 
@@ -581,6 +582,91 @@ public class AuthServiceTests
         var entry = harness.Logger.Entries.Single(
             log => log.EventId.Id == LogEvents.SessionsRevoked);
         entry.State["UserId"].Should().Be(UserId);
+    }
+
+    [Fact]
+    public async Task LoginAsync_SerilogSink_EmitsEventIdAndStructuredProperties()
+    {
+        await using var factory = new TestDbContextFactory();
+        await using var context = factory.CreateContext();
+        var userManager = TestUserManagerFactory.Create(context);
+        context.Users.Add(
+            TestData.User(
+                id: UserId,
+                email: UserEmail,
+                displayName: "Player One",
+                password: Password));
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var (loggerFactory, sink) = SerilogTestLoggerFactory.Create();
+        using var _ = loggerFactory;
+
+        var jwtService = Substitute.For<IJwtService>();
+        jwtService
+            .GenerateAccessTokenAsync(
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new AccessTokenResultDto
+            {
+                Token = AccessToken,
+                ExpiresAtUtc = DateTime.UtcNow.AddMinutes(15)
+            });
+        var refreshTokens = Substitute.For<IRefreshTokenService>();
+        refreshTokens
+            .CreateAsync(
+                Arg.Any<CreateRefreshTokenDto>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new RefreshTokenResultDto
+            {
+                Token = RefreshToken,
+                ExpiresAtUtc = DateTime.UtcNow.AddDays(7)
+            });
+
+        var service = new AuthService(
+            context,
+            userManager,
+            jwtService,
+            Substitute.For<IPendingRegistrationService>(),
+            refreshTokens,
+            Substitute.For<IAvatarService>(),
+            loggerFactory.CreateLogger<AuthService>());
+
+        await service.LoginAsync(
+            CreateLoginRequest(),
+            TestContext.Current.CancellationToken);
+
+        var logEvent = sink.Events
+            .Should()
+            .ContainSingle(log => GetEventId(log) == LogEvents.LoginSucceeded)
+            .Subject;
+
+        logEvent.Level.Should().Be(LogEventLevel.Information);
+        logEvent.Properties["UserId"]
+            .Should()
+            .BeOfType<ScalarValue>()
+            .Which.Value.Should().Be(UserId);
+
+        logEvent.RenderMessage().Should()
+            .NotContain(AccessToken)
+            .And.NotContain(RefreshToken)
+            .And.NotContain(Password)
+            .And.NotContain(UserEmail);
+    }
+
+    private static int? GetEventId(LogEvent logEvent)
+    {
+        if (!logEvent.Properties.TryGetValue("EventId", out var value) ||
+            value is not StructureValue structure)
+        {
+            return null;
+        }
+
+        var id = structure.Properties
+            .FirstOrDefault(property => property.Name == "Id")
+            ?.Value;
+
+        return id is ScalarValue { Value: int eventId } ? eventId : null;
     }
 
     private static LoginRequestDto CreateLoginRequest()
