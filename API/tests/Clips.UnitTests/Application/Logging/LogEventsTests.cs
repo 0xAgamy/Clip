@@ -6,6 +6,17 @@ namespace Clips.UnitTests.Application.Logging;
 
 public class LogEventsTests
 {
+    private static readonly (int Min, int Max)[] DocumentedRanges =
+    [
+        (1000, 1099),
+        (2000, 2099),
+        (2100, 2199),
+        (3000, 3099),
+        (3100, 3199),
+        (4000, 4099),
+        (5000, 5099)
+    ];
+
     [Fact]
     public void EventIds_AreUnique()
     {
@@ -13,10 +24,109 @@ public class LogEventsTests
     }
 
     [Fact]
-    public void EventIds_AreInsideApiPipelineRange()
+    public void EventIds_AreInsideDocumentedRanges()
     {
         GetEventIds().Should().NotBeEmpty().And.OnlyContain(
-            id => id >= 1000 && id <= 1099);
+            id => DocumentedRanges.Any(
+                range => id >= range.Min && id <= range.Max));
+    }
+
+    [Fact]
+    public void EventIds_AreGroupedByArea()
+    {
+        var grouped = ApiPipelineEventIds()
+            .Concat(AuthenticationEventIds())
+            .Concat(RegistrationAndResetEventIds())
+            .ToArray();
+
+        grouped.Should().BeEquivalentTo(GetEventIds());
+    }
+
+    [Fact]
+    public void ApiPipelineEventIds_AreInsideApiPipelineRange()
+    {
+        ApiPipelineEventIds().Should().OnlyContain(id => id >= 1000 && id <= 1099);
+    }
+
+    [Fact]
+    public void AuthenticationEventIds_AreInsideAuthenticationRange()
+    {
+        AuthenticationEventIds().Should().OnlyContain(id => id >= 2000 && id <= 2099);
+    }
+
+    [Fact]
+    public void RegistrationAndResetEventIds_AreInsideRegistrationRange()
+    {
+        RegistrationAndResetEventIds()
+            .Should()
+            .OnlyContain(id => id >= 2100 && id <= 2199);
+    }
+
+    private static int[] ApiPipelineEventIds()
+    {
+        return
+        [
+            LogEvents.UnhandledException,
+            LogEvents.RequestCancelled
+        ];
+    }
+
+    private static int[] AuthenticationEventIds()
+    {
+        return
+        [
+            LogEvents.LoginSucceeded,
+            LogEvents.LoginFailed,
+            LogEvents.RefreshTokenRotated,
+            LogEvents.RefreshTokenReuseDetected,
+            LogEvents.LoginLockedOut,
+            LogEvents.LoginUnverifiedEmail,
+            LogEvents.LoginDeviceLimitReached,
+            LogEvents.RefreshTokenCreated,
+            LogEvents.RefreshTokenRejected,
+            LogEvents.RefreshTokenRevoked,
+            LogEvents.RefreshTokensRevoked,
+            LogEvents.RefreshTokenDeviceLimitReached,
+            LogEvents.RefreshSucceeded,
+            LogEvents.RefreshRejected,
+            LogEvents.RefreshRejectedUserMissing,
+            LogEvents.RefreshRejectedUnverified,
+            LogEvents.RefreshRejectedLockedOut,
+            LogEvents.AccountDeleted,
+            LogEvents.AccountDeleteRejected,
+            LogEvents.AvatarCleanupFailed,
+            LogEvents.LogoutSucceeded,
+            LogEvents.LogoutRejected,
+            LogEvents.SessionsRevoked,
+            LogEvents.JwtTokenGenerated,
+            LogEvents.JwtUserNotFound,
+            LogEvents.RefreshTokenRevokedByToken,
+            LogEvents.LoginRejected,
+            LogEvents.AccountDeleteFailed,
+            LogEvents.SessionsRevokeRejected
+        ];
+    }
+
+    private static int[] RegistrationAndResetEventIds()
+    {
+        return
+        [
+            LogEvents.RegistrationStarted,
+            LogEvents.OtpSent,
+            LogEvents.OtpVerified,
+            LogEvents.PasswordResetRequested,
+            LogEvents.PasswordResetSucceeded,
+            LogEvents.RegistrationRejected,
+            LogEvents.RegistrationEmailFailed,
+            LogEvents.OtpResendRejected,
+            LogEvents.OtpRejected,
+            LogEvents.PasswordResetRejected,
+            LogEvents.PasswordResetEmailFailed,
+            LogEvents.EmailSent,
+            LogEvents.EmailSendFailed,
+            LogEvents.EmailSendAttempt,
+            LogEvents.PasswordResetCooldown
+        ];
     }
 
     private static int[] GetEventIds()
