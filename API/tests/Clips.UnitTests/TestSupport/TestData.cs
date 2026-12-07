@@ -129,7 +129,8 @@ public static class TestData
         DateTime? expiresAtUtc = null,
         DateTime? otpExpiresAtUtc = null,
         int otpAttempts = 0,
-        int resendCount = 0)
+        int resendCount = 0,
+        DateTime? lastOtpSentAtUtc = null)
     {
         var now = DateTime.UtcNow;
         var created = createdAtUtc ?? now;
@@ -145,7 +146,7 @@ public static class TestData
             OtpExpiresAtUtc = otpExpiresAtUtc ?? now.AddMinutes(10),
             CreatedAtUtc = created,
             ExpiresAtUtc = expiresAtUtc ?? now.AddHours(1),
-            LastOtpSentAtUtc = created,
+            LastOtpSentAtUtc = lastOtpSentAtUtc ?? created,
             OtpAttempts = otpAttempts,
             ResendCount = resendCount
         };
