@@ -1,6 +1,7 @@
 using Clips.Application.DTOs.Common;
 using Clips.Application.DTOs.Game;
 using Clips.Application.Interfaces;
+using Clips.Application.Logging;
 using Clips.Application.models;
 using Clips.Application.Settings;
 using Clips.Domain.Models;
@@ -12,7 +13,7 @@ using Npgsql;
 
 namespace Clips.Infrastructure.Services;
 
-public class GameService : IGameService
+public partial class GameService : IGameService
 {
     private const int DefaultPageSize = 50;
     private const int MaxPageSize = 100;
@@ -104,11 +105,15 @@ public class GameService : IGameService
     {
         if (!TryNormalizeName(model.Name, out var name, out var normalizedName, out var error))
         {
+            LogGameChangeRejected(_logger, null, "InvalidName");
+
             return Fail<GameDto>(error!, ApiErrorType.Validation);
         }
 
         if (await GameNameExistsAsync(normalizedName, null, cancellationToken))
         {
+            LogGameChangeRejected(_logger, null, "DuplicateName");
+
             return Fail<GameDto>(
                 "A game with this name already exists.",
                 ApiErrorType.Conflict);
@@ -128,15 +133,14 @@ public class GameService : IGameService
         }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
+            LogGameChangeRejected(_logger, null, "DuplicateName");
+
             return Fail<GameDto>(
                 "A game with this name already exists.",
                 ApiErrorType.Conflict);
         }
 
-        _logger.LogInformation(
-            "Created game {GameId} with name {GameName}.",
-            game.Id,
-            game.Name);
+        LogGameCreated(_logger, game.Id, game.Name);
 
         return ApiResponseGeneric<GameDto>.Ok(
             await MapAsync(game, cancellationToken),
@@ -153,16 +157,22 @@ public class GameService : IGameService
 
         if (game is null)
         {
+            LogGameChangeRejected(_logger, id, "NotFound");
+
             return Fail<GameDto>("Game not found.", ApiErrorType.NotFound);
         }
 
         if (!TryNormalizeName(model.Name, out var name, out var normalizedName, out var error))
         {
+            LogGameChangeRejected(_logger, id, "InvalidName");
+
             return Fail<GameDto>(error!, ApiErrorType.Validation);
         }
 
         if (await GameNameExistsAsync(normalizedName, id, cancellationToken))
         {
+            LogGameChangeRejected(_logger, id, "DuplicateName");
+
             return Fail<GameDto>(
                 "A game with this name already exists.",
                 ApiErrorType.Conflict);
@@ -177,15 +187,14 @@ public class GameService : IGameService
         }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
+            LogGameChangeRejected(_logger, id, "DuplicateName");
+
             return Fail<GameDto>(
                 "A game with this name already exists.",
                 ApiErrorType.Conflict);
         }
 
-        _logger.LogInformation(
-            "Updated game {GameId} with name {GameName}.",
-            game.Id,
-            game.Name);
+        LogGameUpdated(_logger, game.Id, game.Name);
 
         return ApiResponseGeneric<GameDto>.Ok(
             await MapAsync(game, cancellationToken),
@@ -205,16 +214,22 @@ public class GameService : IGameService
 
         if (game is null)
         {
+            LogGameChangeRejected(_logger, id, "NotFound");
+
             return Fail<GameDto>("Game not found.", ApiErrorType.NotFound);
         }
 
         if (fileStream is null || !fileStream.CanRead)
         {
+            LogGameChangeRejected(_logger, id, "InvalidCover");
+
             return Fail<GameDto>("A cover image is required.", ApiErrorType.Validation);
         }
 
         if (!TryValidateCover(fileName, contentType, fileSize, out var error))
         {
+            LogGameChangeRejected(_logger, id, "InvalidCover");
+
             return Fail<GameDto>(error!, ApiErrorType.Validation);
         }
 
@@ -239,7 +254,7 @@ public class GameService : IGameService
 
             if (newKey is not null)
             {
-                await TryDeleteCoverAsync(newKey);
+                await TryDeleteCoverAsync(newKey, game.Id);
             }
 
             throw;
@@ -247,13 +262,10 @@ public class GameService : IGameService
 
         if (!string.IsNullOrWhiteSpace(previousKey))
         {
-            await TryDeleteCoverAsync(previousKey);
+            await TryDeleteCoverAsync(previousKey, game.Id);
         }
 
-        _logger.LogInformation(
-            "Updated cover for game {GameId} with name {GameName}.",
-            game.Id,
-            game.Name);
+        LogGameCoverUpdated(_logger, game.Id, game.Name);
 
         return ApiResponseGeneric<GameDto>.Ok(
             await MapAsync(game, cancellationToken),
@@ -269,6 +281,8 @@ public class GameService : IGameService
 
         if (game is null)
         {
+            LogGameChangeRejected(_logger, id, "NotFound");
+
             return Fail<GameDto>("Game not found.", ApiErrorType.NotFound);
         }
 
@@ -284,12 +298,9 @@ public class GameService : IGameService
         game.CoverKey = null;
         await _context.SaveChangesAsync(cancellationToken);
 
-        await TryDeleteCoverAsync(coverKey);
+        await TryDeleteCoverAsync(coverKey, game.Id);
 
-        _logger.LogInformation(
-            "Removed cover for game {GameId} with name {GameName}.",
-            game.Id,
-            game.Name);
+        LogGameCoverRemoved(_logger, game.Id, game.Name);
 
         return ApiResponseGeneric<GameDto>.Ok(
             await MapAsync(game, cancellationToken),
@@ -305,6 +316,8 @@ public class GameService : IGameService
 
         if (game is null)
         {
+            LogGameChangeRejected(_logger, id, "NotFound");
+
             return ApiResponse.Fail("Game not found.", ApiErrorType.NotFound);
         }
 
@@ -313,6 +326,8 @@ public class GameService : IGameService
 
         if (hasVideos)
         {
+            LogGameChangeRejected(_logger, id, "HasVideos");
+
             return ApiResponse.Fail(
                 "Game cannot be deleted while videos are assigned to it.",
                 ApiErrorType.Conflict);
@@ -325,13 +340,10 @@ public class GameService : IGameService
 
         if (!string.IsNullOrWhiteSpace(coverKey))
         {
-            await TryDeleteCoverAsync(coverKey);
+            await TryDeleteCoverAsync(coverKey, game.Id);
         }
 
-        _logger.LogInformation(
-            "Deleted game {GameId} with name {GameName}.",
-            game.Id,
-            game.Name);
+        LogGameDeleted(_logger, game.Id, game.Name);
 
         return ApiResponse.Ok("Game deleted.");
     }
@@ -412,7 +424,7 @@ public class GameService : IGameService
         return true;
     }
 
-    private async Task TryDeleteCoverAsync(string coverKey)
+    private async Task TryDeleteCoverAsync(string coverKey, int? gameId)
     {
         try
         {
@@ -420,10 +432,7 @@ public class GameService : IGameService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(
-                ex,
-                "Failed to delete cover object {CoverKey}.",
-                coverKey);
+            LogGameCoverCleanupFailed(_logger, ex, coverKey, gameId);
         }
     }
 
@@ -475,4 +484,68 @@ public class GameService : IGameService
     {
         return ApiResponseGeneric<T>.Fail(message, errorType);
     }
+
+    [LoggerMessage(
+        EventId = LogEvents.GameCreated,
+        Level = LogLevel.Information,
+        Message = "Created game {GameId} with name {GameName}.")]
+    private static partial void LogGameCreated(
+        ILogger logger,
+        int gameId,
+        string gameName);
+
+    [LoggerMessage(
+        EventId = LogEvents.GameUpdated,
+        Level = LogLevel.Information,
+        Message = "Updated game {GameId} with name {GameName}.")]
+    private static partial void LogGameUpdated(
+        ILogger logger,
+        int gameId,
+        string gameName);
+
+    [LoggerMessage(
+        EventId = LogEvents.GameCoverUpdated,
+        Level = LogLevel.Information,
+        Message = "Updated cover for game {GameId} with name {GameName}.")]
+    private static partial void LogGameCoverUpdated(
+        ILogger logger,
+        int gameId,
+        string gameName);
+
+    [LoggerMessage(
+        EventId = LogEvents.GameCoverRemoved,
+        Level = LogLevel.Information,
+        Message = "Removed cover for game {GameId} with name {GameName}.")]
+    private static partial void LogGameCoverRemoved(
+        ILogger logger,
+        int gameId,
+        string gameName);
+
+    [LoggerMessage(
+        EventId = LogEvents.GameDeleted,
+        Level = LogLevel.Information,
+        Message = "Deleted game {GameId} with name {GameName}.")]
+    private static partial void LogGameDeleted(
+        ILogger logger,
+        int gameId,
+        string gameName);
+
+    [LoggerMessage(
+        EventId = LogEvents.GameCoverCleanupFailed,
+        Level = LogLevel.Warning,
+        Message = "Failed to delete cover object {CoverKey} for game {GameId}.")]
+    private static partial void LogGameCoverCleanupFailed(
+        ILogger logger,
+        Exception exception,
+        string coverKey,
+        int? gameId);
+
+    [LoggerMessage(
+        EventId = LogEvents.GameChangeRejected,
+        Level = LogLevel.Warning,
+        Message = "Rejected game change for {GameId} with reason {Reason}.")]
+    private static partial void LogGameChangeRejected(
+        ILogger logger,
+        int? gameId,
+        string reason);
 }
