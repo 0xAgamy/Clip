@@ -2,6 +2,7 @@
 using Clips.Application.DTOs.Storage;
 using Clips.Application.DTOs.Video;
 using Clips.Application.Interfaces;
+using Clips.Application.Logging;
 using Clips.Application.models;
 using Clips.Application.Settings;
 using Clips.Domain.Enums;
@@ -13,7 +14,7 @@ using Microsoft.Extensions.Options;
 
 namespace Clips.Infrastructure.Services
 {
-    public class VideoService : IVideoService
+    public partial class VideoService : IVideoService
     {
         private readonly ApplicationDbContext _context;
         private readonly IFileStorageService _storage;
@@ -67,6 +68,12 @@ namespace Clips.Infrastructure.Services
                 (video.Status != VideoStatus.Ready ||
                  video.Visibility != VideoVisibility.Public))
             {
+                LogVideoOperationRejected(
+                    _logger,
+                    publicId,
+                    currentUserId,
+                    "NotVisible");
+
                 return Fail<VideoDetailsDto>(
                     "Video not found.",
                     ApiErrorType.NotFound);
@@ -84,6 +91,12 @@ namespace Clips.Infrastructure.Services
         {
             if (string.IsNullOrWhiteSpace(userId))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "MissingUserId");
+
                 return Fail<PagedResult<VideoListItemDto>>(
                     "User ID is required.",
                     ApiErrorType.Validation);
@@ -118,6 +131,12 @@ namespace Clips.Infrastructure.Services
         {
             if (string.IsNullOrWhiteSpace(userId))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "MissingUserId");
+
                 return Fail<PagedResult<VideoListItemDto>>(
                     "User ID is required.",
                     ApiErrorType.Validation);
@@ -210,6 +229,12 @@ namespace Clips.Infrastructure.Services
         {
             if (string.IsNullOrWhiteSpace(userId))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "MissingUserId");
+
                 return Fail<VideoUploadTicketDto>(
                     "Authenticated user is required.",
                     ApiErrorType.Unauthorized);
@@ -217,6 +242,12 @@ namespace Clips.Infrastructure.Services
 
             if (!TryNormalizeTitle(model.Title, out var title, out var titleError))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "InvalidTitle");
+
                 return Fail<VideoUploadTicketDto>(
                     titleError!,
                     ApiErrorType.Validation);
@@ -227,6 +258,12 @@ namespace Clips.Infrastructure.Services
                     out var description,
                     out var descriptionError))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "InvalidDescription");
+
                 return Fail<VideoUploadTicketDto>(
                     descriptionError!,
                     ApiErrorType.Validation);
@@ -237,6 +274,12 @@ namespace Clips.Infrastructure.Services
                     _settings.VideoContentTypesByExtension,
                     out var videoContentType))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "UnsupportedVideoExtension");
+
                 return Fail<VideoUploadTicketDto>(
                     "Unsupported video file type.",
                     ApiErrorType.Validation);
@@ -247,6 +290,12 @@ namespace Clips.Infrastructure.Services
                     videoContentType,
                     StringComparison.OrdinalIgnoreCase))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "VideoContentTypeMismatch");
+
                 return Fail<VideoUploadTicketDto>(
                     "Video content type does not match the file extension.",
                     ApiErrorType.Validation);
@@ -257,6 +306,12 @@ namespace Clips.Infrastructure.Services
                     _settings.ThumbnailContentTypesByExtension,
                     out var thumbnailContentType))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "UnsupportedThumbnailExtension");
+
                 return Fail<VideoUploadTicketDto>(
                     "Unsupported thumbnail file type.",
                     ApiErrorType.Validation);
@@ -267,6 +322,12 @@ namespace Clips.Infrastructure.Services
                     thumbnailContentType,
                     StringComparison.OrdinalIgnoreCase))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "ThumbnailContentTypeMismatch");
+
                 return Fail<VideoUploadTicketDto>(
                     "Thumbnail content type does not match the file extension.",
                     ApiErrorType.Validation);
@@ -274,6 +335,12 @@ namespace Clips.Infrastructure.Services
 
             if (model.SizeBytes <= 0 || model.SizeBytes > _settings.MaxVideoBytes)
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "InvalidVideoSize");
+
                 return Fail<VideoUploadTicketDto>(
                     $"Video size must be between 1 and {_settings.MaxVideoBytes} bytes.",
                     ApiErrorType.Validation);
@@ -282,6 +349,12 @@ namespace Clips.Infrastructure.Services
             if (model.ThumbnailSizeBytes <= 0 ||
                 model.ThumbnailSizeBytes > _settings.MaxThumbnailBytes)
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "InvalidThumbnailSize");
+
                 return Fail<VideoUploadTicketDto>(
                     $"Thumbnail size must be between 1 and {_settings.MaxThumbnailBytes} bytes.",
                     ApiErrorType.Validation);
@@ -289,6 +362,12 @@ namespace Clips.Infrastructure.Services
 
             if (!Enum.IsDefined(model.Visibility))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "InvalidVisibility");
+
                 return Fail<VideoUploadTicketDto>(
                     "Invalid video visibility.",
                     ApiErrorType.Validation);
@@ -299,6 +378,12 @@ namespace Clips.Infrastructure.Services
                     game => game.Id == gameId,
                     cancellationToken))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "GameNotFound");
+
                 return Fail<VideoUploadTicketDto>(
                     "Game not found.",
                     ApiErrorType.NotFound);
@@ -313,6 +398,12 @@ namespace Clips.Infrastructure.Services
 
             if (pendingUploads >= _settings.MaxPendingUploadsPerUser)
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    null,
+                    userId,
+                    "PendingUploadLimitReached");
+
                 return Fail<VideoUploadTicketDto>(
                     "You have too many pending uploads. Complete one or wait for them to expire.",
                     ApiErrorType.TooManyRequests);
@@ -348,10 +439,7 @@ namespace Clips.Infrastructure.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(
-                    ex,
-                    "Failed to create upload tickets for user {UserId}",
-                    userId);
+                LogUploadTicketCreationFailed(_logger, ex, userId);
 
                 return Fail<VideoUploadTicketDto>(
                     "Could not create the upload ticket. Please try again.",
@@ -376,10 +464,7 @@ namespace Clips.Infrastructure.Services
             _context.Set<Video>().Add(video);
             await _context.SaveChangesAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Created pending video {PublicId} for user {UserId}",
-                publicId,
-                userId);
+            LogUploadTicketCreated(_logger, publicId, userId);
 
             return ApiResponseGeneric<VideoUploadTicketDto>.Ok(
                 new VideoUploadTicketDto
@@ -399,6 +484,12 @@ namespace Clips.Infrastructure.Services
         {
             if (string.IsNullOrWhiteSpace(userId))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "MissingUserId");
+
                 return Fail<VideoDetailsDto>(
                     "Authenticated user is required.",
                     ApiErrorType.Unauthorized);
@@ -415,6 +506,12 @@ namespace Clips.Infrastructure.Services
 
             if (video is null || video.UserId != userId)
             {
+                LogVideoOperationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    video is null ? "NotFound" : "NotOwner");
+
                 return Fail<VideoDetailsDto>(
                     "Video not found.",
                     ApiErrorType.NotFound);
@@ -429,6 +526,12 @@ namespace Clips.Infrastructure.Services
 
             if (video.Status != VideoStatus.PendingUpload)
             {
+                LogVideoOperationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "NotPendingUpload");
+
                 return Fail<VideoDetailsDto>(
                     "Video is not awaiting upload completion.",
                     ApiErrorType.Conflict);
@@ -444,9 +547,7 @@ namespace Clips.Infrastructure.Services
                     _settings.ThumbnailContentTypesByExtension,
                     out var expectedThumbnailContentType))
             {
-                _logger.LogError(
-                    "Video {PublicId} has storage keys without a configured content type.",
-                    publicId);
+                LogVideoStorageKeysInvalid(_logger, publicId);
 
                 return Fail<VideoDetailsDto>(
                     "Video upload configuration is invalid.",
@@ -467,6 +568,8 @@ namespace Clips.Infrastructure.Services
 
             if (videoMetadata is null || thumbnailMetadata is null)
             {
+                LogVideoUploadFilesMissing(_logger, publicId, userId);
+
                 return Fail<VideoDetailsDto>(
                     "Uploaded files were not found. Please upload them and try again.",
                     ApiErrorType.Conflict);
@@ -475,9 +578,7 @@ namespace Clips.Infrastructure.Services
             if (!ContentTypeMatches(videoMetadata.ContentType, expectedVideoContentType) ||
                 !ContentTypeMatches(thumbnailMetadata.ContentType, expectedThumbnailContentType))
             {
-                _logger.LogWarning(
-                    "Video {PublicId} upload content type did not match the expected type.",
-                    publicId);
+                LogVideoContentTypeMismatch(_logger, publicId);
 
                 return Fail<VideoDetailsDto>(
                     "Uploaded file type does not match the requested type.",
@@ -487,6 +588,8 @@ namespace Clips.Infrastructure.Services
             if (videoMetadata.SizeBytes <= 0 ||
                 videoMetadata.SizeBytes > _settings.MaxVideoBytes)
             {
+                LogVideoUploadSizeInvalid(_logger, "Video", publicId, userId);
+
                 return Fail<VideoDetailsDto>(
                     "Uploaded video size is invalid.",
                     ApiErrorType.Conflict);
@@ -495,6 +598,8 @@ namespace Clips.Infrastructure.Services
             if (thumbnailMetadata.SizeBytes <= 0 ||
                 thumbnailMetadata.SizeBytes > _settings.MaxThumbnailBytes)
             {
+                LogVideoUploadSizeInvalid(_logger, "Thumbnail", publicId, userId);
+
                 return Fail<VideoDetailsDto>(
                     "Uploaded thumbnail size is invalid.",
                     ApiErrorType.Conflict);
@@ -506,10 +611,7 @@ namespace Clips.Infrastructure.Services
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Completed upload for video {PublicId} owned by {UserId}",
-                publicId,
-                userId);
+            LogUploadCompleted(_logger, publicId, userId);
 
             return ApiResponseGeneric<VideoDetailsDto>.Ok(
                 await BuildDetailsAsync(video, cancellationToken),
@@ -524,6 +626,12 @@ namespace Clips.Infrastructure.Services
         {
             if (string.IsNullOrWhiteSpace(userId))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "MissingUserId");
+
                 return Fail<VideoDetailsDto>(
                     "Authenticated user is required.",
                     ApiErrorType.Unauthorized);
@@ -540,6 +648,12 @@ namespace Clips.Infrastructure.Services
 
             if (video is null || video.UserId != userId)
             {
+                LogVideoOperationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    video is null ? "NotFound" : "NotOwner");
+
                 return Fail<VideoDetailsDto>(
                     "Video not found.",
                     ApiErrorType.NotFound);
@@ -547,6 +661,12 @@ namespace Clips.Infrastructure.Services
 
             if (!TryNormalizeTitle(model.Title, out var title, out var titleError))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "InvalidTitle");
+
                 return Fail<VideoDetailsDto>(
                     titleError!,
                     ApiErrorType.Validation);
@@ -557,6 +677,12 @@ namespace Clips.Infrastructure.Services
                     out var description,
                     out var descriptionError))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "InvalidDescription");
+
                 return Fail<VideoDetailsDto>(
                     descriptionError!,
                     ApiErrorType.Validation);
@@ -564,6 +690,12 @@ namespace Clips.Infrastructure.Services
 
             if (!Enum.IsDefined(model.Visibility))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "InvalidVisibility");
+
                 return Fail<VideoDetailsDto>(
                     "Invalid video visibility.",
                     ApiErrorType.Validation);
@@ -574,6 +706,12 @@ namespace Clips.Infrastructure.Services
                     game => game.Id == gameId,
                     cancellationToken))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "GameNotFound");
+
                 return Fail<VideoDetailsDto>(
                     "Game not found.",
                     ApiErrorType.NotFound);
@@ -587,10 +725,7 @@ namespace Clips.Infrastructure.Services
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Updated video {PublicId} owned by {UserId}",
-                publicId,
-                userId);
+            LogVideoUpdated(_logger, publicId, userId);
 
             return ApiResponseGeneric<VideoDetailsDto>.Ok(
                 await BuildDetailsAsync(video, cancellationToken),
@@ -604,6 +739,12 @@ namespace Clips.Infrastructure.Services
         {
             if (string.IsNullOrWhiteSpace(userId))
             {
+                LogVideoValidationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "MissingUserId");
+
                 return ApiResponse.Fail(
                     "Authenticated user is required.",
                     ApiErrorType.Unauthorized);
@@ -616,6 +757,12 @@ namespace Clips.Infrastructure.Services
 
             if (video is null || video.UserId != userId)
             {
+                LogVideoOperationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    video is null ? "NotFound" : "NotOwner");
+
                 return ApiResponse.Fail(
                     "Video not found.",
                     ApiErrorType.NotFound);
@@ -627,12 +774,41 @@ namespace Clips.Infrastructure.Services
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Soft-deleted video {PublicId} owned by {UserId}",
-                publicId,
-                userId);
+            LogVideoSoftDeleted(_logger, publicId, userId);
+
+            var storageKeys = new[]
+                {
+                    video.StorageKey,
+                    video.ThumbnailKey,
+                    video.PreviewKey
+                }
+                .Where(key => !string.IsNullOrWhiteSpace(key))
+                .Distinct(StringComparer.Ordinal);
+
+            foreach (var storageKey in storageKeys)
+            {
+                await TryDeleteStorageObjectAsync(storageKey!, publicId);
+            }
 
             return ApiResponse.Ok("Video deleted.");
+        }
+
+        private async Task TryDeleteStorageObjectAsync(
+            string objectKey,
+            Guid publicId)
+        {
+            try
+            {
+                await _storage.DeleteAsync(objectKey, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                LogVideoStorageCleanupFailed(
+                    _logger,
+                    ex,
+                    objectKey,
+                    publicId);
+            }
         }
 
         private IQueryable<Video> BuildVideosQuery(VideoQuery query, bool includePrivate)
@@ -919,5 +1095,115 @@ namespace Clips.Infrastructure.Services
             var extension = Path.GetExtension(originalFileName).ToLowerInvariant();
             return $"videos/{userId}/{publicId:N}/{name}{extension}";
         }
+
+        [LoggerMessage(
+            EventId = LogEvents.UploadTicketCreated,
+            Level = LogLevel.Information,
+            Message = "Created pending video {PublicId} for user {UserId}.")]
+        private static partial void LogUploadTicketCreated(
+            ILogger logger,
+            Guid publicId,
+            string userId);
+
+        [LoggerMessage(
+            EventId = LogEvents.UploadTicketCreationFailed,
+            Level = LogLevel.Error,
+            Message = "Failed to create upload tickets for user {UserId}.")]
+        private static partial void LogUploadTicketCreationFailed(
+            ILogger logger,
+            Exception exception,
+            string userId);
+
+        [LoggerMessage(
+            EventId = LogEvents.UploadCompleted,
+            Level = LogLevel.Information,
+            Message = "Completed upload for video {PublicId} owned by {UserId}.")]
+        private static partial void LogUploadCompleted(
+            ILogger logger,
+            Guid publicId,
+            string userId);
+
+        [LoggerMessage(
+            EventId = LogEvents.VideoUpdated,
+            Level = LogLevel.Information,
+            Message = "Updated video {PublicId} owned by {UserId}.")]
+        private static partial void LogVideoUpdated(
+            ILogger logger,
+            Guid publicId,
+            string userId);
+
+        [LoggerMessage(
+            EventId = LogEvents.VideoSoftDeleted,
+            Level = LogLevel.Information,
+            Message = "Soft-deleted video {PublicId} owned by {UserId}.")]
+        private static partial void LogVideoSoftDeleted(
+            ILogger logger,
+            Guid publicId,
+            string userId);
+
+        [LoggerMessage(
+            EventId = LogEvents.VideoStorageKeysInvalid,
+            Level = LogLevel.Error,
+            Message = "Video {PublicId} has storage keys without a configured content type.")]
+        private static partial void LogVideoStorageKeysInvalid(
+            ILogger logger,
+            Guid publicId);
+
+        [LoggerMessage(
+            EventId = LogEvents.VideoContentTypeMismatch,
+            Level = LogLevel.Warning,
+            Message = "Video {PublicId} upload content type did not match the expected type.")]
+        private static partial void LogVideoContentTypeMismatch(
+            ILogger logger,
+            Guid publicId);
+
+        [LoggerMessage(
+            EventId = LogEvents.VideoValidationRejected,
+            Level = LogLevel.Warning,
+            Message = "Rejected video request for video {PublicId} by user {UserId} with reason {Reason}.")]
+        private static partial void LogVideoValidationRejected(
+            ILogger logger,
+            Guid? publicId,
+            string? userId,
+            string reason);
+
+        [LoggerMessage(
+            EventId = LogEvents.VideoOperationRejected,
+            Level = LogLevel.Warning,
+            Message = "Rejected video operation for video {PublicId} by user {UserId} with reason {Reason}.")]
+        private static partial void LogVideoOperationRejected(
+            ILogger logger,
+            Guid? publicId,
+            string? userId,
+            string reason);
+
+        [LoggerMessage(
+            EventId = LogEvents.VideoUploadFilesMissing,
+            Level = LogLevel.Warning,
+            Message = "Uploaded files were not found for video {PublicId} owned by {UserId}.")]
+        private static partial void LogVideoUploadFilesMissing(
+            ILogger logger,
+            Guid publicId,
+            string userId);
+
+        [LoggerMessage(
+            EventId = LogEvents.VideoUploadSizeInvalid,
+            Level = LogLevel.Warning,
+            Message = "Uploaded {FileKind} size is invalid for video {PublicId} owned by {UserId}.")]
+        private static partial void LogVideoUploadSizeInvalid(
+            ILogger logger,
+            string fileKind,
+            Guid publicId,
+            string userId);
+
+        [LoggerMessage(
+            EventId = LogEvents.VideoStorageCleanupFailed,
+            Level = LogLevel.Warning,
+            Message = "Failed to delete storage object {ObjectKey} for video {PublicId}.")]
+        private static partial void LogVideoStorageCleanupFailed(
+            ILogger logger,
+            Exception exception,
+            string objectKey,
+            Guid publicId);
     }
 }

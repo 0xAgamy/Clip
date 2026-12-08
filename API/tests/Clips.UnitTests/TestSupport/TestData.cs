@@ -70,21 +70,27 @@ public static class TestData
         Guid? publicId = null,
         DateTime? createdAt = null,
         DateTime? updatedAt = null,
-        DateTime? deletedAt = null)
+        DateTime? deletedAt = null,
+        string? description = null,
+        string? previewKey = null,
+        long sizeBytes = 0)
     {
         var created = createdAt ?? DefaultCreatedAtUtc;
 
         return new Video
         {
             Id = id,
-            PublicId = publicId ?? Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            PublicId = publicId ?? DefaultPublicId(id),
             UserId = userId,
             Title = title,
+            Description = description,
             StorageKey = storageKey,
             ThumbnailKey = thumbnailKey,
+            PreviewKey = previewKey,
             Status = status,
             Visibility = visibility,
             GameId = gameId,
+            SizeBytes = sizeBytes,
             CreatedAt = created,
             UpdatedAt = updatedAt ?? created,
             DeletedAt = deletedAt
@@ -198,5 +204,10 @@ public static class TestData
             VideoId = videoId,
             TagId = tagId
         };
+    }
+
+    private static Guid DefaultPublicId(int id)
+    {
+        return Guid.Parse($"00000000-0000-0000-0000-{id:x12}");
     }
 }
