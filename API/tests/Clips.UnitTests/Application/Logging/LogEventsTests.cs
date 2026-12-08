@@ -37,6 +37,9 @@ public class LogEventsTests
         var grouped = ApiPipelineEventIds()
             .Concat(AuthenticationEventIds())
             .Concat(RegistrationAndResetEventIds())
+            .Concat(VideoEventIds())
+            .Concat(StorageEventIds())
+            .Concat(GameEventIds())
             .ToArray();
 
         grouped.Should().BeEquivalentTo(GetEventIds());
@@ -60,6 +63,24 @@ public class LogEventsTests
         RegistrationAndResetEventIds()
             .Should()
             .OnlyContain(id => id >= 2100 && id <= 2199);
+    }
+
+    [Fact]
+    public void VideoEventIds_AreInsideVideoRange()
+    {
+        VideoEventIds().Should().OnlyContain(id => id >= 3000 && id <= 3099);
+    }
+
+    [Fact]
+    public void StorageEventIds_AreInsideStorageRange()
+    {
+        StorageEventIds().Should().OnlyContain(id => id >= 3100 && id <= 3199);
+    }
+
+    [Fact]
+    public void GameEventIds_AreInsideGameRange()
+    {
+        GameEventIds().Should().OnlyContain(id => id >= 4000 && id <= 4099);
     }
 
     private static int[] ApiPipelineEventIds()
@@ -126,6 +147,50 @@ public class LogEventsTests
             LogEvents.EmailSendFailed,
             LogEvents.EmailSendAttempt,
             LogEvents.PasswordResetCooldown
+        ];
+    }
+
+    private static int[] VideoEventIds()
+    {
+        return
+        [
+            LogEvents.UploadTicketCreated,
+            LogEvents.UploadCompleted,
+            LogEvents.VideoUpdated,
+            LogEvents.VideoSoftDeleted,
+            LogEvents.UploadTicketCreationFailed,
+            LogEvents.VideoStorageKeysInvalid,
+            LogEvents.VideoContentTypeMismatch,
+            LogEvents.VideoValidationRejected,
+            LogEvents.VideoOperationRejected,
+            LogEvents.VideoUploadFilesMissing,
+            LogEvents.VideoUploadSizeInvalid,
+            LogEvents.VideoStorageCleanupFailed
+        ];
+    }
+
+    private static int[] StorageEventIds()
+    {
+        return
+        [
+            LogEvents.PresignedPostCreated,
+            LogEvents.ObjectStored,
+            LogEvents.ObjectDeleteFailed,
+            LogEvents.AvatarStorageCleanupFailed
+        ];
+    }
+
+    private static int[] GameEventIds()
+    {
+        return
+        [
+            LogEvents.GameCreated,
+            LogEvents.GameUpdated,
+            LogEvents.GameCoverUpdated,
+            LogEvents.GameDeleted,
+            LogEvents.GameCoverRemoved,
+            LogEvents.GameCoverCleanupFailed,
+            LogEvents.GameChangeRejected
         ];
     }
 

@@ -96,4 +96,53 @@ public static class LogEvents
     public const int EmailSendAttempt = 2114;
 
     public const int PasswordResetCooldown = 2115;
+
+    // Video (3000-3099)
+    public const int UploadTicketCreated = 3001;
+
+    public const int UploadCompleted = 3002;
+
+    public const int VideoUpdated = 3003;
+
+    public const int VideoSoftDeleted = 3004;
+
+    public const int UploadTicketCreationFailed = 3005;
+
+    public const int VideoStorageKeysInvalid = 3006;
+
+    public const int VideoContentTypeMismatch = 3007;
+
+    public const int VideoValidationRejected = 3008;
+
+    public const int VideoOperationRejected = 3009;
+
+    public const int VideoUploadFilesMissing = 3010;
+
+    public const int VideoUploadSizeInvalid = 3011;
+
+    public const int VideoStorageCleanupFailed = 3012;
+
+    // Storage (3100-3199)
+    public const int PresignedPostCreated = 3101;
+
+    public const int ObjectStored = 3102;
+
+    public const int ObjectDeleteFailed = 3103;
+
+    public const int AvatarStorageCleanupFailed = 3104;
+
+    // Games (4000-4099)
+    public const int GameCreated = 4001;
+
+    public const int GameUpdated = 4002;
+
+    public const int GameCoverUpdated = 4003;
+
+    public const int GameDeleted = 4004;
+
+    public const int GameCoverRemoved = 4005;
+
+    public const int GameCoverCleanupFailed = 4006;
+
+    public const int GameChangeRejected = 4007;
 }
