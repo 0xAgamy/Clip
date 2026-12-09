@@ -1,0 +1,16 @@
+{
+  "platformOptions": {
+    "Coverlet": {
+      "include": "[Clips.Api]*,[Clips.Application]*,[Clips.Domain]*,[Clips.Infrastructure]*",
+      "exclude": "[Clips.UnitTests]*,[Clips.IntegrationTests]*",
+      "excludeByAttribute": "GeneratedCode,ExcludeFromCodeCoverage,ExcludeFromCodeCoverageAttribute,CompilerGeneratedAttribute",
+      "excludeByFile": "**/Migrations/*.cs,**/*.Designer.cs,**/Program.cs,**/DTOs/**/*.cs",
+      "format": "cobertura",
+      "singleHit": false,
+      "includeTestAssembly": false,
+      "skipAutoProps": true,
+      "deterministicReport": true,
+      "excludeAssembliesWithoutSources": "MissingAll"
+    }
+  }
+}
