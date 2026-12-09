@@ -48,6 +48,7 @@ API/
     Clips.Infrastructure/   EF Core, migrations, JWT, email, S3, services
   tests/
     Clips.UnitTests/        xUnit tests
+    Clips.IntegrationTests/ PostgreSQL Testcontainers tests
 
 Angular/
   src/app/
@@ -258,7 +259,10 @@ from `/admin/games` and upload or manage clips like any other user.
 # Build the solution
 dotnet build API/Clips.sln
 
-# Run the unit tests
+# Run unit tests without Docker
+dotnet test --solution API/Clips.sln --filter-not-trait "Category=Integration" --ignore-exit-code 8
+
+# Run all tests, including PostgreSQL Testcontainers integration tests (Docker required)
 dotnet test API/Clips.sln
 
 # Create a migration after changing the EF model
