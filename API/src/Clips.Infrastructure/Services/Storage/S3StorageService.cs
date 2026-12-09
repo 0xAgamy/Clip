@@ -2,6 +2,7 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Clips.Application.DTOs.Storage;
 using Clips.Application.Interfaces;
+using Clips.Application.Logging;
 using Clips.Infrastructure.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -9,7 +10,7 @@ using System.Net;
 
 namespace Clips.Infrastructure.Services.Storage;
 
-public class S3StorageService : IFileStorageService
+public partial class S3StorageService : IFileStorageService
 {
     private readonly IAmazonS3 _s3;
     private readonly S3Options _options;
@@ -27,13 +28,26 @@ public class S3StorageService : IFileStorageService
 
     public async Task DeleteAsync(string objectKey, CancellationToken ct = default)
     {
-        await _s3.DeleteObjectAsync(
-            new DeleteObjectRequest
-            {
-                BucketName = _options.BucketName,
-                Key = objectKey
-            },
-            ct);
+        try
+        {
+            await _s3.DeleteObjectAsync(
+                new DeleteObjectRequest
+                {
+                    BucketName = _options.BucketName,
+                    Key = objectKey
+                },
+                ct);
+        }
+        catch (Exception ex)
+        {
+            LogObjectDeleteFailed(
+                _logger,
+                ex,
+                objectKey,
+                _options.BucketName);
+
+            throw;
+        }
     }
 
     public Task<string> GetPresignedUrlAsync(string objectKey, CancellationToken ct = default)
@@ -125,8 +139,8 @@ public class S3StorageService : IFileStorageService
         // The SDK adds exact-match conditions for the bucket, key and form fields.
         var response = await _s3.CreatePresignedPostAsync(request);
 
-        _logger.LogInformation(
-            "Created presigned POST for object {ObjectKey} in bucket {Bucket}",
+        LogPresignedPostCreated(
+            _logger,
             objectKey,
             _options.BucketName);
 
@@ -161,11 +175,39 @@ public class S3StorageService : IFileStorageService
 
         await _s3.PutObjectAsync(request, ct);
 
-        _logger.LogInformation(
-            "Stored object {ObjectKey} in bucket {Bucket}",
+        LogObjectStored(
+            _logger,
             objectKey,
             _options.BucketName);
 
         return objectKey;
     }
+
+    [LoggerMessage(
+        EventId = LogEvents.PresignedPostCreated,
+        Level = LogLevel.Information,
+        Message = "Created presigned POST for object {ObjectKey} in bucket {Bucket}.")]
+    private static partial void LogPresignedPostCreated(
+        ILogger logger,
+        string objectKey,
+        string bucket);
+
+    [LoggerMessage(
+        EventId = LogEvents.ObjectStored,
+        Level = LogLevel.Information,
+        Message = "Stored object {ObjectKey} in bucket {Bucket}.")]
+    private static partial void LogObjectStored(
+        ILogger logger,
+        string objectKey,
+        string bucket);
+
+    [LoggerMessage(
+        EventId = LogEvents.ObjectDeleteFailed,
+        Level = LogLevel.Warning,
+        Message = "Failed to delete object {ObjectKey} in bucket {Bucket}.")]
+    private static partial void LogObjectDeleteFailed(
+        ILogger logger,
+        Exception exception,
+        string objectKey,
+        string bucket);
 }

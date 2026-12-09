@@ -48,6 +48,7 @@ API/
     Clips.Infrastructure/   EF Core, migrations, JWT, email, S3, services
   tests/
     Clips.UnitTests/        xUnit tests
+    Clips.IntegrationTests/ PostgreSQL Testcontainers tests
 
 Angular/
   src/app/
@@ -258,8 +259,21 @@ from `/admin/games` and upload or manage clips like any other user.
 # Build the solution
 dotnet build API/Clips.sln
 
-# Run the unit tests
+# Run unit tests without Docker
+dotnet test --solution API/Clips.sln --filter-not-trait "Category=Integration" --ignore-exit-code 8
+
+# Run all tests, including PostgreSQL Testcontainers integration tests (Docker required)
 dotnet test API/Clips.sln
+
+# Collect unit-test coverage (Docker-free)
+dotnet test --project API/tests/Clips.UnitTests/Clips.UnitTests.csproj \
+  --coverlet \
+  --results-directory API/TestResults
+
+# Collect coverage for every test project (Docker required; one report per project)
+dotnet test --solution API/Clips.sln \
+  --coverlet \
+  --results-directory API/TestResults
 
 # Create a migration after changing the EF model
 dotnet ef migrations add <MigrationName> \
@@ -271,6 +285,13 @@ dotnet ef database update \
   --project API/src/Clips.Infrastructure \
   --startup-project API/src/Clips.Api
 ```
+
+Coverage settings are shared by both test projects in `API/tests/testconfig.json`. Only
+`Clips.Api`, `Clips.Application`, `Clips.Domain`, and `Clips.Infrastructure` are measured;
+migrations, designers, DTO-only files, and `Program.cs` are excluded. Coverlet.MTP writes a
+timestamped Cobertura file per test module, so the solution-wide command produces one report per
+test project. The current unit-suite baseline is 67.5% line and 65.1% branch coverage overall. No
+coverage threshold is enforced yet.
 
 ### Frontend
 

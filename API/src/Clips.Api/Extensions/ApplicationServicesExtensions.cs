@@ -20,6 +20,7 @@ public static class ApplicationServicesExtensions
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IJwtService, JwtService>();
         services.AddScoped<IEmailService, EmailService>();
+        services.AddSingleton<ISmtpClientFactory, SmtpClientFactory>();
 
         return services;
     }

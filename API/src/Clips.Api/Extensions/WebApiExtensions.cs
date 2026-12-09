@@ -1,7 +1,10 @@
+using Clips.Api.Logging;
+using Clips.Api.Middleware;
 using Clips.Application.models;
 using Clips.Domain.seeder;
 using Clips.Infrastructure.Persistence.Seeders;
 using Microsoft.AspNetCore.Mvc;
+using Serilog;
 
 namespace Clips.Api.Extensions;
 
@@ -57,6 +60,10 @@ public static class WebApiExtensions
 
     public static WebApplication UseApiPipeline(this WebApplication app)
     {
+        app.UseMiddleware<CorrelationIdMiddleware>();
+        app.UseSerilogRequestLogging(RequestLoggingConfiguration.Configure);
+        app.UseMiddleware<GlobalExceptionMiddleware>();
+
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
@@ -72,6 +79,7 @@ public static class WebApiExtensions
         app.UseCors(policy => policy
             .AllowAnyHeader()
             .AllowAnyMethod()
+            .WithExposedHeaders(CorrelationIdMiddleware.HeaderName)
             .WithOrigins(origins));
 
         app.UseAuthentication();

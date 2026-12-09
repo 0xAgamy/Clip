@@ -1,5 +1,6 @@
 using Clips.Application.Interfaces;
 using Clips.Application.Interfaces.Storage;
+using Clips.Application.Logging;
 using Clips.Application.Settings;
 using Clips.Domain.Models;
 using Microsoft.AspNetCore.Identity;
@@ -8,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace Clips.Infrastructure.Services.Storage;
 
-public class AvatarService : IAvatarService
+public partial class AvatarService : IAvatarService
 {
     private const string AvatarFolder = "avatars";
 
@@ -177,7 +178,16 @@ public class AvatarService : IAvatarService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to delete avatar object {AvatarKey}.", avatarKey);
+            LogAvatarStorageCleanupFailed(_logger, ex, avatarKey);
         }
     }
+
+    [LoggerMessage(
+        EventId = LogEvents.AvatarStorageCleanupFailed,
+        Level = LogLevel.Warning,
+        Message = "Failed to delete avatar object {AvatarKey}.")]
+    private static partial void LogAvatarStorageCleanupFailed(
+        ILogger logger,
+        Exception exception,
+        string avatarKey);
 }

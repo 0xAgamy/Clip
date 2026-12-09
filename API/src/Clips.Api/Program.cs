@@ -1,21 +1,43 @@
 using Clips.Api.Extensions;
+using Serilog;
 
-var builder = WebApplication.CreateBuilder(args);
-builder.Configuration.AddJsonFile("Env/config.json");
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
 
-builder.Services
-    .AddApiServices()
-    .AddDatabase(builder.Configuration)
-    .AddApplicationServices()
-    .AddAuthenticationServices(builder.Configuration)
-    .AddApplicationSettings()
-    .AddStorage();
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+    builder.Configuration.AddJsonFile("Env/config.json");
 
-var app = builder.Build();
+    builder.Host.UseSerilog((context, services, configuration) => configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext());
 
-await app.SeedRolesAsync();
-await app.SeedAdminAsync();
-await app.SeedGamesAsync();
-app.UseApiPipeline();
+    builder.Services
+        .AddApiServices()
+        .AddDatabase(builder.Configuration)
+        .AddApplicationServices()
+        .AddAuthenticationServices(builder.Configuration)
+        .AddApplicationSettings()
+        .AddStorage();
 
-app.Run();
+    var app = builder.Build();
+
+    await app.SeedRolesAsync();
+    await app.SeedAdminAsync();
+    await app.SeedGamesAsync();
+    app.UseApiPipeline();
+
+    app.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Clips API terminated unexpectedly.");
+    Environment.ExitCode = 1;
+}
+finally
+{
+    Log.CloseAndFlush();
+}
