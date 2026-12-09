@@ -9,6 +9,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace Clips.IntegrationTests.Services;
 
@@ -90,6 +91,66 @@ public sealed class RefreshTokenServiceIntegrationTests : IntegrationTest
         tokens.Should().ContainSingle();
         tokens.Single().DeviceId.Should().Be("device-2");
         tokens.Single().RevokedAtUtc.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task CreateAsync_NewSessionInsertFails_RollsBackPreviousSessionRevocation()
+    {
+        const string constraintName = "CK_RefreshTokens_IntegrationDeviceType";
+        const string blockedDeviceType = "integration-blocked";
+
+        await using var context = CreateContext();
+        context.Users.Add(IntegrationTestData.User());
+        var previous = IntegrationTestData.RefreshToken(
+            IntegrationTestData.HashToken("previous-token"),
+            deviceId: "device-1");
+        context.Set<RefreshToken>().Add(previous);
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await context.Database.ExecuteSqlRawAsync(
+            $"""
+            ALTER TABLE "RefreshTokens"
+            ADD CONSTRAINT "{constraintName}"
+            CHECK ("DeviceType" IS DISTINCT FROM '{blockedDeviceType}')
+            """,
+            TestContext.Current.CancellationToken);
+
+        try
+        {
+            var service = CreateService(context);
+            var cancellationToken = TestContext.Current.CancellationToken;
+
+            var act = () => service.CreateAsync(
+                new CreateRefreshTokenDto
+                {
+                    UserId = UserId,
+                    DeviceId = "device-1",
+                    DeviceType = blockedDeviceType
+                },
+                cancellationToken);
+
+            var exception = await act.Should().ThrowAsync<DbUpdateException>();
+            var postgresException = exception.Which.InnerException
+                .Should().BeOfType<PostgresException>().Subject;
+
+            postgresException.SqlState.Should().Be(
+                PostgresErrorCodes.CheckViolation);
+            postgresException.ConstraintName.Should().Be(constraintName);
+
+            await using var verifyContext = CreateContext();
+            var tokens = await verifyContext.Set<RefreshToken>()
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+
+            tokens.Should().ContainSingle();
+            tokens.Single().RevokedAtUtc.Should().BeNull();
+        }
+        finally
+        {
+            await context.Database.ExecuteSqlRawAsync(
+                $"""ALTER TABLE "RefreshTokens" DROP CONSTRAINT IF EXISTS "{constraintName}" """,
+                CancellationToken.None);
+        }
     }
 
     [Fact]
