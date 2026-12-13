@@ -5,11 +5,7 @@ import { VideoUploadTicket } from '@domain/videos/video-upload';
 import { MediaUploader } from './ports/media-uploader';
 import { VideoRepository } from './ports/video.repository';
 import { MediaUploadError } from './video-upload.errors';
-import {
-  VideoUploadDraft,
-  VideoUploadProgress,
-  VideoUploadService,
-} from './video-upload.service';
+import { VideoUploadDraft, VideoUploadProgress, VideoUploadService } from './video-upload.service';
 
 const PUBLIC_ID = '11111111-1111-1111-1111-111111111111';
 
@@ -26,6 +22,7 @@ const DETAILS: VideoDetails = {
   visibility: 'public',
   viewCount: 0,
   likeCount: 0,
+  likedByMe: false,
   commentCount: 0,
   createdAt: new Date('2026-01-02T03:04:05Z'),
   updatedAt: null,
@@ -106,9 +103,9 @@ describe('VideoUploadService', () => {
           : Promise.resolve(),
     });
 
-    await expect(
-      service.upload(DRAFT, { signal: controller.signal }),
-    ).rejects.toMatchObject({ kind: 'cancelled' });
+    await expect(service.upload(DRAFT, { signal: controller.signal })).rejects.toMatchObject({
+      kind: 'cancelled',
+    });
 
     expect(repository.delete).toHaveBeenCalledWith(PUBLIC_ID);
     expect(repository.completeUpload).not.toHaveBeenCalled();

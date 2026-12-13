@@ -30,7 +30,9 @@
               playsinline
             ></video>
           } @else {
-            <div class="flex aspect-video flex-col items-center justify-center gap-2 bg-black/60 text-center">
+            <div
+              class="flex aspect-video flex-col items-center justify-center gap-2 bg-black/60 text-center"
+            >
               <span class="material-icons text-4xl text-gray-500">hourglass_top</span>
               <p class="text-sm text-gray-300">
                 This clip is
@@ -86,6 +88,20 @@
         <app-form-alert [message]="actionError()" />
 
         <div class="mt-6 flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            [attr.aria-pressed]="likedByMe()"
+            [attr.aria-label]="likedByMe() ? 'Unlike this clip' : 'Like this clip'"
+            [disabled]="likePending()"
+            (click)="toggleLike()"
+          >
+            <span class="material-icons text-base">{{
+              likedByMe() ? 'favorite' : 'favorite_border'
+            }}</span>
+            {{ likes() }} likes
+          </button>
+
           <button type="button" class="btn btn-ghost" (click)="copyLink()">
             <span class="material-icons text-base">link</span>
             Copy link
@@ -119,6 +135,10 @@
             }
             <a routerLink="/manage" class="btn btn-ghost">Manage clips</a>
           }
+        </div>
+
+        <div class="mt-10">
+          <app-comment-section [publicId]="video.publicId" [videoOwnerId]="video.owner.userId" />
         </div>
       </div>
 

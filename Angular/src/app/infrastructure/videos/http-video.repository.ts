@@ -2,6 +2,12 @@ import { inject, Injectable } from '@angular/core';
 import { VideoRepository } from '@application/videos/ports/video.repository';
 import { PagedResult } from '@domain/common/paged-result';
 import { VideoDetails } from '@domain/videos/video-details';
+import {
+  CreateCommentInput,
+  LikeResult,
+  UpdateCommentInput,
+  VideoComment,
+} from '@domain/videos/video-engagement';
 import { VideoQuery } from '@domain/videos/video-query';
 import { VideoSummary } from '@domain/videos/video-summary';
 import {
@@ -12,13 +18,20 @@ import {
 import { ApiClient, QueryParams } from '@infrastructure/http/api-client';
 import { PagedResultContract } from '@infrastructure/http/paged-result.contract';
 import {
+  CommentContract,
+  CreateCommentRequestContract,
   CreateVideoUploadRequestContract,
+  LikeResultContract,
+  UpdateCommentRequestContract,
   UpdateVideoRequestContract,
   VideoDetailsContract,
   VideoListItemContract,
   VideoUploadTicketContract,
 } from './contracts/video.contracts';
 import {
+  toCommentPage,
+  toLikeResult,
+  toVideoComment,
   toVideoDetails,
   toVideoPage,
   toVideoSortValue,
@@ -49,9 +62,7 @@ export class HttpVideoRepository implements VideoRepository {
   }
 
   async getById(publicId: string): Promise<VideoDetails> {
-    return toVideoDetails(
-      await this.api.get<VideoDetailsContract>(`/api/videos/${publicId}`),
-    );
+    return toVideoDetails(await this.api.get<VideoDetailsContract>(`/api/videos/${publicId}`));
   }
 
   async getRelated(publicId: string): Promise<readonly VideoSummary[]> {
@@ -94,6 +105,56 @@ export class HttpVideoRepository implements VideoRepository {
   async delete(publicId: string): Promise<void> {
     await this.api.delete<null>(`/api/videos/${publicId}`);
   }
+
+  async like(publicId: string): Promise<LikeResult> {
+    return toLikeResult(
+      await this.api.post<LikeResultContract>(`/api/videos/${publicId}/like`, {}),
+    );
+  }
+
+  async unlike(publicId: string): Promise<LikeResult> {
+    return toLikeResult(await this.api.delete<LikeResultContract>(`/api/videos/${publicId}/like`));
+  }
+
+  async getComments(
+    publicId: string,
+    page: number,
+    pageSize: number,
+  ): Promise<PagedResult<VideoComment>> {
+    const contract = await this.api.get<PagedResultContract<CommentContract>>(
+      `/api/videos/${publicId}/comments`,
+      { page, pageSize },
+    );
+
+    return toCommentPage(contract);
+  }
+
+  async createComment(publicId: string, input: CreateCommentInput): Promise<VideoComment> {
+    const contract: CreateCommentRequestContract = { content: input.content };
+
+    return toVideoComment(
+      await this.api.post<CommentContract>(`/api/videos/${publicId}/comments`, contract),
+    );
+  }
+
+  async updateComment(
+    publicId: string,
+    commentId: number,
+    input: UpdateCommentInput,
+  ): Promise<VideoComment> {
+    const contract: UpdateCommentRequestContract = { content: input.content };
+
+    return toVideoComment(
+      await this.api.put<CommentContract>(
+        `/api/videos/${publicId}/comments/${commentId}`,
+        contract,
+      ),
+    );
+  }
+
+  async deleteComment(publicId: string, commentId: number): Promise<void> {
+    await this.api.delete<null>(`/api/videos/${publicId}/comments/${commentId}`);
+  }
 }
 
 function toParams(query: VideoQuery): QueryParams {
@@ -107,9 +168,7 @@ function toParams(query: VideoQuery): QueryParams {
   };
 }
 
-function toUploadRequest(
-  input: CreateVideoUploadInput,
-): CreateVideoUploadRequestContract {
+function toUploadRequest(input: CreateVideoUploadInput): CreateVideoUploadRequestContract {
   return {
     title: input.title,
     description: input.description,

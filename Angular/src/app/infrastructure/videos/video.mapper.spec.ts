@@ -1,4 +1,7 @@
 import {
+  toCommentPage,
+  toLikeResult,
+  toVideoComment,
   toVideoDetails,
   toVideoSortValue,
   toVideoStatus,
@@ -20,6 +23,7 @@ const DETAILS_CONTRACT = {
   visibility: 2,
   viewCount: 10,
   likeCount: 2,
+  likedByMe: true,
   commentCount: 1,
   createdAt: '2026-01-02T03:04:05Z',
   updatedAt: null,
@@ -85,6 +89,55 @@ describe('video mappers', () => {
     expect(details.game).toEqual({ id: 4, name: 'Hades II' });
     expect(details.tags).toEqual([{ id: 1, name: 'speedrun' }]);
     expect(details.createdAt).toBeInstanceOf(Date);
+    expect(details.likedByMe).toBe(true);
+  });
+
+  it('maps a like result', () => {
+    expect(toLikeResult({ liked: true, likeCount: 7 })).toEqual({
+      liked: true,
+      likeCount: 7,
+    });
+  });
+
+  it('maps a comment and parses its dates', () => {
+    const comment = toVideoComment({
+      id: 9,
+      content: 'GG!',
+      createdAt: '2026-01-02T03:04:05Z',
+      updatedAt: '2026-01-03T03:04:05Z',
+      author: { userId: 'user-2', displayName: 'Grace' },
+    });
+
+    expect(comment).toEqual({
+      id: 9,
+      content: 'GG!',
+      createdAt: new Date('2026-01-02T03:04:05.000Z'),
+      updatedAt: new Date('2026-01-03T03:04:05.000Z'),
+      author: { userId: 'user-2', displayName: 'Grace' },
+    });
+  });
+
+  it('maps a comment page', () => {
+    const page = toCommentPage({
+      items: [
+        {
+          id: 1,
+          content: 'First',
+          createdAt: '2026-01-02T03:04:05Z',
+          updatedAt: null,
+          author: { userId: 'user-2', displayName: 'Grace' },
+        },
+      ],
+      page: 1,
+      pageSize: 20,
+      totalCount: 21,
+      totalPages: 2,
+    });
+
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0].updatedAt).toBeNull();
+    expect(page.totalCount).toBe(21);
+    expect(page.totalPages).toBe(2);
   });
 
   it('maps an upload ticket and parses every expiry date', () => {

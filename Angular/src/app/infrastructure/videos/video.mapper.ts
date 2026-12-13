@@ -1,14 +1,13 @@
 import { PagedResult } from '@domain/common/paged-result';
 import { VideoDetails } from '@domain/videos/video-details';
-import {
-  VideoSort,
-  VideoStatus,
-  VideoVisibility,
-} from '@domain/videos/video-enums';
+import { VideoSort, VideoStatus, VideoVisibility } from '@domain/videos/video-enums';
+import { LikeResult, VideoComment } from '@domain/videos/video-engagement';
 import { VideoSummary } from '@domain/videos/video-summary';
 import { PresignedPost, VideoUploadTicket } from '@domain/videos/video-upload';
 import { PagedResultContract } from '@infrastructure/http/paged-result.contract';
 import {
+  CommentContract,
+  LikeResultContract,
   PresignedPostContract,
   VideoDetailsContract,
   VideoListItemContract,
@@ -83,6 +82,7 @@ export function toVideoDetails(contract: VideoDetailsContract): VideoDetails {
     visibility: toVideoVisibility(contract.visibility),
     viewCount: contract.viewCount,
     likeCount: contract.likeCount,
+    likedByMe: contract.likedByMe ?? false,
     commentCount: contract.commentCount,
     createdAt: new Date(contract.createdAt),
     updatedAt: contract.updatedAt === null ? null : new Date(contract.updatedAt),
@@ -90,22 +90,49 @@ export function toVideoDetails(contract: VideoDetailsContract): VideoDetails {
       userId: contract.owner.userId,
       displayName: contract.owner.displayName,
     },
-    game:
-      contract.game === null
-        ? null
-        : { id: contract.game.id, name: contract.game.name },
+    game: contract.game === null ? null : { id: contract.game.id, name: contract.game.name },
     tags: contract.tags.map((tag) => ({ id: tag.id, name: tag.name })),
   };
 }
 
-export function toVideoUploadTicket(
-  contract: VideoUploadTicketContract,
-): VideoUploadTicket {
+export function toVideoUploadTicket(contract: VideoUploadTicketContract): VideoUploadTicket {
   return {
     publicId: contract.publicId,
     video: toPresignedPost(contract.video),
     thumbnail: toPresignedPost(contract.thumbnail),
     expiresAtUtc: new Date(contract.expiresAtUtc),
+  };
+}
+
+export function toLikeResult(contract: LikeResultContract): LikeResult {
+  return {
+    liked: contract.liked,
+    likeCount: contract.likeCount,
+  };
+}
+
+export function toVideoComment(contract: CommentContract): VideoComment {
+  return {
+    id: contract.id,
+    content: contract.content,
+    createdAt: new Date(contract.createdAt),
+    updatedAt: contract.updatedAt === null ? null : new Date(contract.updatedAt),
+    author: {
+      userId: contract.author.userId,
+      displayName: contract.author.displayName,
+    },
+  };
+}
+
+export function toCommentPage(
+  contract: PagedResultContract<CommentContract>,
+): PagedResult<VideoComment> {
+  return {
+    items: contract.items.map(toVideoComment),
+    page: contract.page,
+    pageSize: contract.pageSize,
+    totalCount: contract.totalCount,
+    totalPages: contract.totalPages,
   };
 }
 

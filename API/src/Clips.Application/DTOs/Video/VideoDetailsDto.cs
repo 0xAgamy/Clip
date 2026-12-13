@@ -28,6 +28,8 @@ public sealed class VideoDetailsDto
 
     public int LikeCount { get; init; }
 
+    public bool LikedByMe { get; init; }
+
     public int CommentCount { get; init; }
 
     public DateTime CreatedAt { get; init; }

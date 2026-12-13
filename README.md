@@ -12,6 +12,7 @@ with MinIO (S3-compatible) storage for video and image files.
 - Email-verified registration, login, password reset, account deletion, and refresh-token rotation
 - Direct browser-to-storage uploads using presigned S3 POST tickets
 - Public feed with search, sorting, game filtering, and related clips
+- Likes and flat comments on clips, with per-user like state on the detail page
 - Private clips that stay visible in the owner's library but are hidden from public endpoints
 - Owner-only editing and deletion
 - Game catalog with admin-only create, update, cover upload, and delete
@@ -335,6 +336,8 @@ Current defaults include:
 | Pending upload expiry | 24 hours |
 | Maximum pending uploads per user | 3 |
 | Feed page size | 20 default, 50 maximum |
+| Comment page size | 20 default, 50 maximum |
+| Comment length | 1000 characters maximum (after trimming) |
 | Presigned media URL lifetime | 120 minutes |
 
 Allowed upload types are MP4, WebM, and MOV for videos, and JPEG or PNG for thumbnails. The frontend
@@ -384,6 +387,17 @@ frontend stores the access token in memory and the refresh token in `localStorag
 | `POST` | `/api/videos/{publicId}/complete` | Bearer, owner | Finalize an uploaded clip |
 | `PUT` | `/api/videos/{publicId}` | Bearer, owner | Update title, description, game, or visibility |
 | `DELETE` | `/api/videos/{publicId}` | Bearer, owner | Soft-delete a clip |
+| `POST` | `/api/videos/{publicId}/like` | Bearer | Like a clip (idempotent); returns `{ liked, likeCount }` |
+| `DELETE` | `/api/videos/{publicId}/like` | Bearer | Unlike a clip (idempotent); returns `{ liked, likeCount }` |
+| `GET` | `/api/videos/{publicId}/comments` | Optional | Paginated comments, oldest first (`page`, `pageSize`) |
+| `POST` | `/api/videos/{publicId}/comments` | Bearer | Add a comment (trimmed, 1–1000 characters) |
+| `PUT` | `/api/videos/{publicId}/comments/{commentId}` | Bearer, author | Edit your own comment |
+| `DELETE` | `/api/videos/{publicId}/comments/{commentId}` | Bearer, author or video owner | Delete a comment |
+
+Engagement follows the same visibility rule as clip details: the owner can engage with
+their own clips, while everyone else only reaches public, ready clips (otherwise `404`).
+Clip details include `likedByMe` for signed-in callers, and `LikeCount`/`CommentCount`
+are maintained transactionally with every like, unlike, comment, and account deletion.
 
 Feed query parameters:
 
@@ -426,7 +440,9 @@ The core entities are:
   soft-delete timestamp.
 - `Game` — normalized name and optional cover object key.
 - `Tag` / `VideoTag` — optional clip tagging.
-- `Comment`, `Like`, `Playlist`, `PlaylistItem`, `Follow`, `Notification`, and `VideoRendition` —
+- `Comment` / `Like` — flat per-clip comments and idempotent per-user likes, with a unique
+  `(VideoId, UserId)` index on likes.
+- `Playlist`, `PlaylistItem`, `Follow`, `Notification`, and `VideoRendition` —
   supporting social and media entities.
 - `RefreshToken`, `PasswordReset`, and `PendingRegistration` — authentication lifecycle records.
 

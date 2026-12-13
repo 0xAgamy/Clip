@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ApiError } from '@application/common/api-error';
 import { PagedResult } from '@domain/common/paged-result';
 import { VideoDetails } from '@domain/videos/video-details';
+import { VideoComment } from '@domain/videos/video-engagement';
 import { VideoSummary } from '@domain/videos/video-summary';
 import { VideoRepository } from './ports/video.repository';
 import { VideosFacade } from './videos.facade';
@@ -112,6 +113,91 @@ describe('VideosFacade', () => {
     expect(facade.mine()?.items).toEqual([]);
     expect(facade.mine()?.totalCount).toBe(0);
   });
+
+  it('optimistically toggles a like and applies the server result', async () => {
+    repository.getFeed.mockResolvedValue(page([summary('a')], 1));
+    repository.getById.mockResolvedValue({ ...details('a'), likeCount: 3 });
+    const pending = deferred<{ liked: boolean; likeCount: number }>();
+    repository.like.mockReturnValue(pending.promise);
+
+    await facade.loadFeed();
+    await facade.loadDetail('a');
+    const toggling = facade.toggleLike('a');
+
+    expect(facade.detail()?.likedByMe).toBe(true);
+    expect(facade.detail()?.likeCount).toBe(4);
+    expect(facade.feed()?.items[0].likeCount).toBe(4);
+
+    pending.resolve({ liked: true, likeCount: 10 });
+    await toggling;
+
+    expect(repository.like).toHaveBeenCalledWith('a');
+    expect(facade.detail()?.likedByMe).toBe(true);
+    expect(facade.detail()?.likeCount).toBe(10);
+    expect(facade.feed()?.items[0].likeCount).toBe(10);
+  });
+
+  it('rolls back an optimistic like when the request fails', async () => {
+    repository.getById.mockResolvedValue({ ...details('a'), likeCount: 3 });
+    const error = new ApiError(500, 'Like failed');
+    repository.like.mockRejectedValue(error);
+
+    await facade.loadDetail('a');
+
+    await expect(facade.toggleLike('a')).rejects.toBe(error);
+
+    expect(facade.detail()?.likedByMe).toBe(false);
+    expect(facade.detail()?.likeCount).toBe(3);
+  });
+
+  it('appends comment pages without duplicating comments', async () => {
+    repository.getComments.mockImplementation(async (_id, pageNumber) =>
+      pageNumber === 1
+        ? commentPage([comment(1), comment(2)], 3, 1, 2)
+        : commentPage([comment(2), comment(3)], 3, 2, 2),
+    );
+
+    await facade.loadComments('a');
+    expect(facade.commentsHasMore()).toBe(true);
+
+    await facade.loadMoreComments('a');
+
+    expect(facade.comments()?.items.map((item) => item.id)).toEqual([1, 2, 3]);
+    expect(facade.commentsHasMore()).toBe(false);
+  });
+
+  it('creates a comment and syncs the comment count to the feed', async () => {
+    repository.getFeed.mockResolvedValue(page([summary('a')], 1));
+    repository.getById.mockResolvedValue(details('a'));
+    repository.getComments.mockResolvedValue(commentPage([], 0, 1, 20));
+    repository.createComment.mockResolvedValue(comment(5));
+
+    await facade.loadFeed();
+    await facade.loadDetail('a');
+    await facade.loadComments('a');
+    await facade.createComment('a', 'GG!');
+
+    expect(repository.createComment).toHaveBeenCalledWith('a', { content: 'GG!' });
+    expect(facade.comments()?.items.map((item) => item.id)).toEqual([5]);
+    expect(facade.comments()?.totalCount).toBe(1);
+    expect(facade.detail()?.commentCount).toBe(1);
+    expect(facade.feed()?.items[0].commentCount).toBe(1);
+  });
+
+  it('deletes a comment and decrements the comment count', async () => {
+    repository.getById.mockResolvedValue({ ...details('a'), commentCount: 1 });
+    repository.getComments.mockResolvedValue(commentPage([comment(5)], 1, 1, 20));
+    repository.deleteComment.mockResolvedValue(undefined);
+
+    await facade.loadDetail('a');
+    await facade.loadComments('a');
+    await facade.deleteComment('a', 5);
+
+    expect(repository.deleteComment).toHaveBeenCalledWith('a', 5);
+    expect(facade.comments()?.items).toEqual([]);
+    expect(facade.comments()?.totalCount).toBe(0);
+    expect(facade.detail()?.commentCount).toBe(0);
+  });
 });
 
 function summary(publicId: string): VideoSummary {
@@ -143,12 +229,38 @@ function details(publicId: string): VideoDetails {
     visibility: 'public',
     viewCount: 0,
     likeCount: 0,
+    likedByMe: false,
     commentCount: 0,
     createdAt: new Date('2026-12-01T00:00:00Z'),
     updatedAt: null,
     owner: { userId: 'user-1', displayName: 'Ada' },
     game: null,
     tags: [],
+  };
+}
+
+function comment(id: number): VideoComment {
+  return {
+    id,
+    content: `Comment ${id}`,
+    createdAt: new Date('2026-12-01T00:00:00Z'),
+    updatedAt: null,
+    author: { userId: 'user-2', displayName: 'Grace' },
+  };
+}
+
+function commentPage(
+  items: readonly VideoComment[],
+  totalCount: number,
+  pageNumber: number,
+  pageSize: number,
+): PagedResult<VideoComment> {
+  return {
+    items,
+    page: pageNumber,
+    pageSize,
+    totalCount,
+    totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
   };
 }
 
@@ -180,4 +292,10 @@ class FakeVideoRepository extends VideoRepository {
   completeUpload = vi.fn<VideoRepository['completeUpload']>();
   update = vi.fn<VideoRepository['update']>();
   delete = vi.fn<VideoRepository['delete']>();
+  like = vi.fn<VideoRepository['like']>();
+  unlike = vi.fn<VideoRepository['unlike']>();
+  getComments = vi.fn<VideoRepository['getComments']>();
+  createComment = vi.fn<VideoRepository['createComment']>();
+  updateComment = vi.fn<VideoRepository['updateComment']>();
+  deleteComment = vi.fn<VideoRepository['deleteComment']>();
 }

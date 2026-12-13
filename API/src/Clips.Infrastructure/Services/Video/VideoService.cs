@@ -80,7 +80,7 @@ namespace Clips.Infrastructure.Services
             }
 
             return ApiResponseGeneric<VideoDetailsDto>.Ok(
-                await BuildDetailsAsync(video, cancellationToken),
+                await BuildDetailsAsync(video, currentUserId, cancellationToken),
                 "Video retrieved.");
         }
 
@@ -520,7 +520,7 @@ namespace Clips.Infrastructure.Services
             if (video.Status == VideoStatus.Ready)
             {
                 return ApiResponseGeneric<VideoDetailsDto>.Ok(
-                    await BuildDetailsAsync(video, cancellationToken),
+                    await BuildDetailsAsync(video, userId, cancellationToken),
                     "Video upload was already completed.");
             }
 
@@ -614,7 +614,7 @@ namespace Clips.Infrastructure.Services
             LogUploadCompleted(_logger, publicId, userId);
 
             return ApiResponseGeneric<VideoDetailsDto>.Ok(
-                await BuildDetailsAsync(video, cancellationToken),
+                await BuildDetailsAsync(video, userId, cancellationToken),
                 "Video upload completed.");
         }
 
@@ -728,7 +728,7 @@ namespace Clips.Infrastructure.Services
             LogVideoUpdated(_logger, publicId, userId);
 
             return ApiResponseGeneric<VideoDetailsDto>.Ok(
-                await BuildDetailsAsync(video, cancellationToken),
+                await BuildDetailsAsync(video, userId, cancellationToken),
                 "Video updated.");
         }
 
@@ -885,8 +885,16 @@ namespace Clips.Infrastructure.Services
 
         private async Task<VideoDetailsDto> BuildDetailsAsync(
             Video video,
+            string? currentUserId,
             CancellationToken cancellationToken)
         {
+            var likedByMe = !string.IsNullOrWhiteSpace(currentUserId) &&
+                            await _context.Set<Like>()
+                                .AsNoTracking()
+                                .AnyAsync(
+                                    like => like.VideoId == video.Id &&
+                                            like.UserId == currentUserId,
+                                    cancellationToken);
             var videoUrl = await _storage.GetPresignedUrlAsync(
                 video.StorageKey,
                 cancellationToken);
@@ -917,6 +925,7 @@ namespace Clips.Infrastructure.Services
                 Visibility = video.Visibility,
                 ViewCount = video.ViewCount,
                 LikeCount = video.LikeCount,
+                LikedByMe = likedByMe,
                 CommentCount = video.CommentCount,
                 CreatedAt = video.CreatedAt,
                 UpdatedAt = video.UpdatedAt,

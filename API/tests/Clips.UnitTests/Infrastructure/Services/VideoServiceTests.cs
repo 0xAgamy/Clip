@@ -186,6 +186,38 @@ public class VideoServiceTests
     }
 
     [Fact]
+    public async Task GetByIdAsync_LikedByCurrentUser_SetsLikedByMe()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Add(
+            TestData.Video(
+                id: 1,
+                publicId: VideoPublicId,
+                storageKey: "videos/1/original.mp4",
+                thumbnailKey: "videos/1/thumbnail.jpg",
+                likeCount: 1));
+        harness.Context.Set<Like>().Add(TestData.Like(userId: OtherUserId));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var liked = await harness.Service.GetByIdAsync(
+            VideoPublicId,
+            OtherUserId,
+            TestContext.Current.CancellationToken);
+        var anonymous = await harness.Service.GetByIdAsync(
+            VideoPublicId,
+            null,
+            TestContext.Current.CancellationToken);
+        var notLiked = await harness.Service.GetByIdAsync(
+            VideoPublicId,
+            UserId,
+            TestContext.Current.CancellationToken);
+
+        liked.Data!.LikedByMe.Should().BeTrue();
+        anonymous.Data!.LikedByMe.Should().BeFalse();
+        notLiked.Data!.LikedByMe.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task GetByIdAsync_PrivateVideo_OwnerCanView()
     {
         await using var harness = await TestHarness.CreateAsync();

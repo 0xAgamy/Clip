@@ -42,6 +42,7 @@ export interface VideoDetailsContract {
   readonly visibility: number;
   readonly viewCount: number;
   readonly likeCount: number;
+  readonly likedByMe: boolean;
   readonly commentCount: number;
   readonly createdAt: string;
   readonly updatedAt: string | null;
@@ -81,4 +82,30 @@ export interface UpdateVideoRequestContract {
   readonly description: string | null;
   readonly visibility: number;
   readonly gameId: number | null;
+}
+
+export interface LikeResultContract {
+  readonly liked: boolean;
+  readonly likeCount: number;
+}
+
+export interface CommentAuthorContract {
+  readonly userId: string;
+  readonly displayName: string;
+}
+
+export interface CommentContract {
+  readonly id: number;
+  readonly content: string;
+  readonly createdAt: string;
+  readonly updatedAt: string | null;
+  readonly author: CommentAuthorContract;
+}
+
+export interface CreateCommentRequestContract {
+  readonly content: string;
+}
+
+export interface UpdateCommentRequestContract {
+  readonly content: string;
 }

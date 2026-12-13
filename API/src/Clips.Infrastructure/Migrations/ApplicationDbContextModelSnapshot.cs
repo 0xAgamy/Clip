@@ -32,7 +32,8 @@ namespace Clips.Infrastructure.Migrations
 
                     b.Property<string>("Content")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -51,7 +52,7 @@ namespace Clips.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.HasIndex("VideoId");
+                    b.HasIndex("VideoId", "CreatedAt", "Id");
 
                     b.ToTable("Comments", (string)null);
                 });

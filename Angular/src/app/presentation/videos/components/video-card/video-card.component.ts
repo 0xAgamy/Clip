@@ -1,12 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VideoSummary } from '@domain/videos/video-summary';
-import {
-  formatCount,
-  formatDate,
-  formatDuration,
-  formatRelativeDate,
-} from '../../video-format';
+import { formatCount, formatDate, formatDuration, formatRelativeDate } from '../../video-format';
 
 @Component({
   selector: 'app-video-card',
@@ -36,7 +31,9 @@ import {
           class="absolute inset-0 bg-gradient-to-t from-[#0b1020] via-[#0b1020]/20 to-transparent"
         ></div>
 
-        <span class="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white">
+        <span
+          class="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white"
+        >
           {{ duration() }}
         </span>
 
@@ -69,6 +66,7 @@ import {
         <div class="flex items-center gap-3 text-xs text-gray-500">
           <span>{{ views() }} views</span>
           <span>{{ likes() }} likes</span>
+          <span>{{ comments() }} comments</span>
         </div>
       </div>
     </a>
@@ -82,7 +80,6 @@ export class VideoCardComponent {
   protected readonly createdTitle = computed(() => formatDate(this.video().createdAt));
   protected readonly views = computed(() => formatCount(this.video().viewCount));
   protected readonly likes = computed(() => formatCount(this.video().likeCount));
-  protected readonly initial = computed(
-    () => this.video().ownerDisplayName.charAt(0) || '?',
-  );
+  protected readonly comments = computed(() => formatCount(this.video().commentCount));
+  protected readonly initial = computed(() => this.video().ownerDisplayName.charAt(0) || '?');
 }

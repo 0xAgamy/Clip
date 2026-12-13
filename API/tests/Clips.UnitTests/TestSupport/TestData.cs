@@ -73,7 +73,9 @@ public static class TestData
         DateTime? deletedAt = null,
         string? description = null,
         string? previewKey = null,
-        long sizeBytes = 0)
+        long sizeBytes = 0,
+        int likeCount = 0,
+        int commentCount = 0)
     {
         var created = createdAt ?? DefaultCreatedAtUtc;
 
@@ -93,7 +95,41 @@ public static class TestData
             SizeBytes = sizeBytes,
             CreatedAt = created,
             UpdatedAt = updatedAt ?? created,
-            DeletedAt = deletedAt
+            DeletedAt = deletedAt,
+            LikeCount = likeCount,
+            CommentCount = commentCount
+        };
+    }
+
+    public static Like Like(
+        string userId = "user-1",
+        int videoId = 1,
+        DateTime? createdAt = null)
+    {
+        return new Like
+        {
+            VideoId = videoId,
+            UserId = userId,
+            CreatedAt = createdAt ?? DefaultCreatedAtUtc
+        };
+    }
+
+    public static Comment Comment(
+        int id = 1,
+        string userId = "user-1",
+        int videoId = 1,
+        string content = "Test comment",
+        DateTime? createdAt = null,
+        DateTime? updatedAt = null)
+    {
+        return new Comment
+        {
+            Id = id,
+            VideoId = videoId,
+            UserId = userId,
+            Content = content,
+            CreatedAt = createdAt ?? DefaultCreatedAtUtc,
+            UpdatedAt = updatedAt
         };
     }
 

@@ -40,6 +40,7 @@ public class LogEventsTests
             .Concat(VideoEventIds())
             .Concat(StorageEventIds())
             .Concat(GameEventIds())
+            .Concat(EngagementEventIds())
             .ToArray();
 
         grouped.Should().BeEquivalentTo(GetEventIds());
@@ -81,6 +82,12 @@ public class LogEventsTests
     public void GameEventIds_AreInsideGameRange()
     {
         GameEventIds().Should().OnlyContain(id => id >= 4000 && id <= 4099);
+    }
+
+    [Fact]
+    public void EngagementEventIds_AreInsideEngagementRange()
+    {
+        EngagementEventIds().Should().OnlyContain(id => id >= 5000 && id <= 5099);
     }
 
     private static int[] ApiPipelineEventIds()
@@ -191,6 +198,19 @@ public class LogEventsTests
             LogEvents.GameCoverRemoved,
             LogEvents.GameCoverCleanupFailed,
             LogEvents.GameChangeRejected
+        ];
+    }
+
+    private static int[] EngagementEventIds()
+    {
+        return
+        [
+            LogEvents.VideoLiked,
+            LogEvents.VideoUnliked,
+            LogEvents.CommentCreated,
+            LogEvents.CommentUpdated,
+            LogEvents.CommentDeleted,
+            LogEvents.EngagementRejected
         ];
     }
 
