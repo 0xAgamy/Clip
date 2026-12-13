@@ -1,6 +1,12 @@
 import { PagedResult } from '@domain/common/paged-result';
 import { VideoDetails } from '@domain/videos/video-details';
 import { VideoQuery } from '@domain/videos/video-query';
+import {
+  CreateCommentInput,
+  LikeResult,
+  UpdateCommentInput,
+  VideoComment,
+} from '@domain/videos/video-engagement';
 import { VideoSummary } from '@domain/videos/video-summary';
 import {
   CreateVideoUploadInput,
@@ -24,4 +30,24 @@ export abstract class VideoRepository {
   abstract update(publicId: string, input: UpdateVideoInput): Promise<VideoDetails>;
 
   abstract delete(publicId: string): Promise<void>;
+
+  abstract like(publicId: string): Promise<LikeResult>;
+
+  abstract unlike(publicId: string): Promise<LikeResult>;
+
+  abstract getComments(
+    publicId: string,
+    page: number,
+    pageSize: number,
+  ): Promise<PagedResult<VideoComment>>;
+
+  abstract createComment(publicId: string, input: CreateCommentInput): Promise<VideoComment>;
+
+  abstract updateComment(
+    publicId: string,
+    commentId: number,
+    input: UpdateCommentInput,
+  ): Promise<VideoComment>;
+
+  abstract deleteComment(publicId: string, commentId: number): Promise<void>;
 }

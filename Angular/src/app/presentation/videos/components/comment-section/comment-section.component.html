@@ -1,0 +1,91 @@
+<section aria-labelledby="comments-heading">
+  <h2 id="comments-heading" class="text-lg font-semibold text-white">
+    Comments
+    @if (comments(); as page) {
+      <span class="text-sm font-normal text-gray-500">({{ page.totalCount }})</span>
+    }
+  </h2>
+
+  <app-form-alert [message]="actionError()" />
+
+  @if (isAuthenticated()) {
+    <form class="surface-card mt-4 p-4" (ngSubmit)="submit()">
+      <label class="sr-only" for="comment-draft">Add a comment</label>
+      <textarea
+        id="comment-draft"
+        class="input-field resize-y"
+        rows="3"
+        [attr.maxlength]="maxLength"
+        placeholder="Add a comment..."
+        [(ngModel)]="draft"
+        name="commentContent"
+      ></textarea>
+      <div class="mt-2 flex items-center justify-between gap-3">
+        <span class="text-xs text-gray-500"> {{ draft().trim().length }}/{{ maxLength }} </span>
+        <button type="submit" class="btn btn-primary" [disabled]="!canSubmit() || submitting()">
+          {{ submitting() ? 'Posting...' : 'Comment' }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    <p class="muted mt-4 text-sm">
+      <a
+        routerLink="/auth/login"
+        [queryParams]="{ returnUrl: '/videos/' + publicId() }"
+        class="text-indigo-300 hover:text-indigo-200"
+        >Sign in</a
+      >
+      to join the discussion.
+    </p>
+  }
+
+  @if (loading() && comments() === null) {
+    <div class="mt-4 space-y-3" aria-busy="true">
+      @for (row of [0, 1]; track row) {
+        <div class="surface-card h-20 animate-pulse"></div>
+      }
+    </div>
+  } @else if (error(); as message) {
+    @if (comments() === null) {
+      <div class="surface-card mt-4 p-6 text-center">
+        <p class="text-sm text-red-300">{{ message }}</p>
+        <button type="button" class="btn btn-ghost mt-4" (click)="retry()">Try again</button>
+      </div>
+    } @else {
+      <p class="mt-4 text-sm text-red-300">{{ message }}</p>
+    }
+  }
+
+  @if (comments(); as page) {
+    @if (page.items.length === 0 && !loading()) {
+      <p class="muted mt-4 text-sm">No comments yet. Be the first to comment.</p>
+    } @else {
+      <ul class="mt-4 space-y-3">
+        @for (item of page.items; track item.id) {
+          <li>
+            <app-comment-item
+              [comment]="item"
+              [canEdit]="canEditComment(item.author.userId)"
+              [canDelete]="canDeleteComment(item.author.userId)"
+              [saving]="savingCommentId() === item.id"
+              [deleting]="deletingCommentId() === item.id"
+              (saved)="onCommentSaved(item.id, $event)"
+              (deleted)="onCommentDeleted(item.id)"
+            />
+          </li>
+        }
+      </ul>
+
+      @if (hasMore()) {
+        <button
+          type="button"
+          class="btn btn-ghost mt-4"
+          [disabled]="loading()"
+          (click)="loadMore()"
+        >
+          {{ loading() ? 'Loading...' : 'Load more comments' }}
+        </button>
+      }
+    }
+  }
+</section>

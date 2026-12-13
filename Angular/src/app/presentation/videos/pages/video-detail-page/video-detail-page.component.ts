@@ -13,20 +13,17 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthFacade } from '@application/auth/auth.facade';
 import { toUserMessage } from '@application/common/to-user-message';
 import { VideosFacade } from '@application/videos/videos.facade';
+import { withReturnUrl } from '@presentation/auth/auth-return-url';
+import { CommentSectionComponent } from '@presentation/videos/components/comment-section/comment-section.component';
 import { VideoCardComponent } from '@presentation/videos/components/video-card/video-card.component';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
 import { ToastService } from '@shared/ui/toast/toast.service';
-import {
-  formatCount,
-  formatDate,
-  formatDuration,
-  formatRelativeDate,
-} from '../../video-format';
+import { formatCount, formatDate, formatDuration, formatRelativeDate } from '../../video-format';
 
 @Component({
   selector: 'app-video-detail-page',
   standalone: true,
-  imports: [FormAlertComponent, RouterLink, VideoCardComponent],
+  imports: [CommentSectionComponent, FormAlertComponent, RouterLink, VideoCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './video-detail-page.component.html',
 })
@@ -49,9 +46,7 @@ export class VideoDetailPageComponent {
     const user = this.auth.user();
     return detail !== null && user !== null && detail.owner.userId === user.id;
   });
-  protected readonly duration = computed(() =>
-    formatDuration(this.detail()?.durationSeconds ?? 0),
-  );
+  protected readonly duration = computed(() => formatDuration(this.detail()?.durationSeconds ?? 0));
   protected readonly created = computed(() => {
     const detail = this.detail();
     return detail === null ? '' : formatRelativeDate(detail.createdAt);
@@ -60,11 +55,12 @@ export class VideoDetailPageComponent {
     const detail = this.detail();
     return detail === null ? '' : formatDate(detail.createdAt);
   });
-  protected readonly views = computed(() =>
-    formatCount(this.detail()?.viewCount ?? 0),
-  );
+  protected readonly views = computed(() => formatCount(this.detail()?.viewCount ?? 0));
+  protected readonly likes = computed(() => formatCount(this.detail()?.likeCount ?? 0));
+  protected readonly likedByMe = computed(() => this.detail()?.likedByMe ?? false);
 
   protected readonly confirmingDelete = signal(false);
+  protected readonly likePending = signal(false);
   protected readonly deleting = signal(false);
   protected readonly actionError = signal<string | null>(null);
 
@@ -83,6 +79,32 @@ export class VideoDetailPageComponent {
       this.toast.show('Link copied.', 'success');
     } catch {
       this.toast.show('Could not copy the link.', 'error');
+    }
+  }
+
+  protected async toggleLike(): Promise<void> {
+    const detail = this.detail();
+
+    if (!detail || this.likePending()) {
+      return;
+    }
+
+    if (!this.auth.isAuthenticated()) {
+      await this.router.navigate(['/auth/login'], {
+        queryParams: withReturnUrl({}, `/videos/${detail.publicId}`),
+      });
+      return;
+    }
+
+    this.likePending.set(true);
+    this.actionError.set(null);
+
+    try {
+      await this.videos.toggleLike(detail.publicId);
+    } catch (error) {
+      this.actionError.set(toUserMessage(error, 'Unable to update your like.'));
+    } finally {
+      this.likePending.set(false);
     }
   }
 
@@ -113,6 +135,12 @@ export class VideoDetailPageComponent {
       await this.videos.loadRelated(publicId);
     } catch {
       // The facade exposes the error message; the page only renders it.
+    }
+
+    try {
+      await this.videos.loadComments(publicId);
+    } catch {
+      // The comment section renders its own error with a retry action.
     }
   }
 }

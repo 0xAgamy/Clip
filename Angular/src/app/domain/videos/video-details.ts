@@ -28,6 +28,7 @@ export interface VideoDetails {
   readonly visibility: VideoVisibility;
   readonly viewCount: number;
   readonly likeCount: number;
+  readonly likedByMe: boolean;
   readonly commentCount: number;
   readonly createdAt: Date;
   readonly updatedAt: Date | null;
