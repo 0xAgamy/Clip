@@ -39,4 +39,10 @@ public class VideoSettings
     public int CleanupIntervalSeconds { get; set; } = 30;
 
     public int CleanupBatchSize { get; set; } = 20;
+
+    public int MaxCommentLength { get; set; } = 1000;
+
+    public int DefaultCommentPageSize { get; set; } = 20;
+
+    public int MaxCommentPageSize { get; set; } = 50;
 }

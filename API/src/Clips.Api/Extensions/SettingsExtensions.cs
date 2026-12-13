@@ -176,6 +176,14 @@ public static class SettingsExtensions
             .Validate(
                 settings => settings.CleanupBatchSize > 0,
                 "Video:CleanupBatchSize must be positive.")
+            .Validate(
+                settings => settings.MaxCommentLength > 0,
+                "Video:MaxCommentLength must be positive.")
+            .Validate(
+                settings =>
+                    settings.DefaultCommentPageSize > 0 &&
+                    settings.MaxCommentPageSize >= settings.DefaultCommentPageSize,
+                "Video:MaxCommentPageSize must be greater than or equal to Video:DefaultCommentPageSize.")
             .ValidateOnStart();
 
         services.AddSingleton(sp =>

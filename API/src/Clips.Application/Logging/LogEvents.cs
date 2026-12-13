@@ -145,4 +145,17 @@ public static class LogEvents
     public const int GameCoverCleanupFailed = 4006;
 
     public const int GameChangeRejected = 4007;
+
+    // Video engagement (likes & comments) (5000-5099)
+    public const int VideoLiked = 5001;
+
+    public const int VideoUnliked = 5002;
+
+    public const int CommentCreated = 5003;
+
+    public const int CommentUpdated = 5004;
+
+    public const int CommentDeleted = 5005;
+
+    public const int EngagementRejected = 5006;
 }

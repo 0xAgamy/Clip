@@ -221,6 +221,52 @@ public partial class AuthService : IAuthService
                 .ExecuteDeleteAsync(cancellationToken);
         }
 
+        // Decrement denormalised like/comment counters before the user (and, via
+        // cascade, their engagement rows) is deleted, so counts stay accurate.
+        var likeCountsByVideo = await _context.Set<Like>()
+            .Where(like => like.UserId == userId)
+            .GroupBy(like => like.VideoId)
+            .Select(group => new { VideoId = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+
+        var commentCountsByVideo = await _context.Set<Comment>()
+            .Where(comment => comment.UserId == userId)
+            .GroupBy(comment => comment.VideoId)
+            .Select(group => new { VideoId = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+
+        var engagedVideoIds = likeCountsByVideo
+            .Select(item => item.VideoId)
+            .Concat(commentCountsByVideo.Select(item => item.VideoId))
+            .Distinct()
+            .ToList();
+
+        if (engagedVideoIds.Count > 0)
+        {
+            var engagedVideos = await _context.Set<Video>()
+                .Where(video => engagedVideoIds.Contains(video.Id))
+                .ToListAsync(cancellationToken);
+
+            foreach (var video in engagedVideos)
+            {
+                var likes = likeCountsByVideo
+                    .FirstOrDefault(item => item.VideoId == video.Id)?.Count ?? 0;
+                var comments = commentCountsByVideo
+                    .FirstOrDefault(item => item.VideoId == video.Id)?.Count ?? 0;
+
+                video.LikeCount = Math.Max(0, video.LikeCount - likes);
+                video.CommentCount = Math.Max(0, video.CommentCount - comments);
+            }
+        }
+
+        await _context.Set<Like>()
+            .Where(like => like.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await _context.Set<Comment>()
+            .Where(comment => comment.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+
         var deleteResult = await _userManager.DeleteAsync(user);
         if (!deleteResult.Succeeded)
         {
