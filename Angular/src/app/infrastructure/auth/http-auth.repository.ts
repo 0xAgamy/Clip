@@ -70,4 +70,8 @@ export class HttpAuthRepository implements AuthRepository {
   async deleteAccount(password: string): Promise<void> {
     await this.api.delete<null>('/api/auth/account', { password });
   }
+
+  async logoutAll(): Promise<void> {
+    await this.api.post<null>('/api/auth/logout-all', {});
+  }
 }

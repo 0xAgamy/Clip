@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { ApiError } from '@application/common/api-error';
 import { AuthSession, AuthTokens } from '@domain/auth/auth-session';
 import { AuthUser } from '@domain/auth/auth-user';
+import { UserProfile } from '@domain/users/user-profile';
 import {
   LoginInput,
   RegisterInput,
@@ -107,6 +108,29 @@ export class AuthFacade {
     this.clearSession();
   }
 
+  async logoutAll(): Promise<void> {
+    try {
+      // The access token is still needed for this call, so clear afterwards.
+      await this.repository.logoutAll();
+    } catch {
+      // Local session is cleared either way; remote revocation is best effort.
+    }
+
+    this.clearSession();
+  }
+
+  /**
+   * Reflects a profile edit in the session user immediately. JWT claims would
+   * otherwise keep showing the old display name until the token refreshes, and
+   * presigned avatar URLs are never embedded in tokens.
+   */
+  applyProfileUpdate(profile: UserProfile): void {
+    this.store.updateUser({
+      displayName: profile.displayName,
+      profileImageUrl: profile.profileImageUrl,
+    });
+  }
+
   /**
    * Shares one in-flight refresh because refresh-token rotation is stateful.
    * Two parallel refreshes with the same token could revoke the session.
@@ -143,10 +167,17 @@ export class AuthFacade {
   }
 
   private acceptTokens(tokens: AuthTokens): void {
-    this.store.setSession({
-      tokens,
-      user: this.tokenParser.parse(tokens.accessToken),
-    });
+    const parsed = this.tokenParser.parse(tokens.accessToken);
+    const previous = this.store.user();
+
+    // Access tokens carry no picture claim (presigned URLs expire), so keep the
+    // avatar captured at login/profile update across refreshes.
+    const user: AuthUser = {
+      ...parsed,
+      profileImageUrl: parsed.profileImageUrl ?? previous?.profileImageUrl ?? null,
+    };
+
+    this.store.setSession({ tokens, user });
     this.tokenStorage.write(tokens.refreshToken);
   }
 
