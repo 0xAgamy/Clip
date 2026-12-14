@@ -186,6 +186,39 @@ public class VideoServiceTests
     }
 
     [Fact]
+    public async Task GetMyVideosAsync_VisibilityFilter_ReturnsOnlyMatchingClips()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.AddRange(
+            TestData.Video(id: 1, storageKey: "videos/1/original.mp4"),
+            TestData.Video(
+                id: 2,
+                storageKey: "videos/2/original.mp4",
+                visibility: VideoVisibility.Private),
+            TestData.Video(
+                id: 3,
+                storageKey: "videos/3/original.mp4",
+                visibility: VideoVisibility.Private));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var privateOnly = await harness.Service.GetMyVideosAsync(
+            UserId,
+            new VideoQuery { Visibility = VideoVisibility.Private },
+            TestContext.Current.CancellationToken);
+        var publicOnly = await harness.Service.GetMyVideosAsync(
+            UserId,
+            new VideoQuery { Visibility = VideoVisibility.Public },
+            TestContext.Current.CancellationToken);
+
+        privateOnly.Data!.TotalCount.Should().Be(2);
+        privateOnly.Data.Items.Should().OnlyContain(
+            video => video.Visibility == VideoVisibility.Private);
+        publicOnly.Data!.TotalCount.Should().Be(1);
+        publicOnly.Data.Items.Should().OnlyContain(
+            video => video.Visibility == VideoVisibility.Public);
+    }
+
+    [Fact]
     public async Task GetByIdAsync_LikedByCurrentUser_SetsLikedByMe()
     {
         await using var harness = await TestHarness.CreateAsync();
@@ -215,6 +248,39 @@ public class VideoServiceTests
         liked.Data!.LikedByMe.Should().BeTrue();
         anonymous.Data!.LikedByMe.Should().BeFalse();
         notLiked.Data!.LikedByMe.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GetByIdAndFeed_IncludeOwnerProfileImageUrl()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        var owner = await harness.Context.Users.SingleAsync(
+            user => user.Id == UserId,
+            TestContext.Current.CancellationToken);
+        owner.AvatarKey = "avatars/owner.png";
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        harness.Context.ChangeTracker.Clear();
+
+        harness.Context.Add(
+            TestData.Video(
+                id: 1,
+                publicId: VideoPublicId,
+                storageKey: "videos/1/original.mp4",
+                thumbnailKey: "videos/1/thumbnail.jpg"));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var details = await harness.Service.GetByIdAsync(
+            VideoPublicId,
+            null,
+            TestContext.Current.CancellationToken);
+        var feed = await harness.Service.GetFeedAsync(
+            new VideoQuery(),
+            TestContext.Current.CancellationToken);
+
+        details.Data!.Owner.ProfileImageUrl
+            .Should().Be($"{PresignedUrlPrefix}avatars/owner.png");
+        feed.Data!.Items.Single().OwnerProfileImageUrl
+            .Should().Be($"{PresignedUrlPrefix}avatars/owner.png");
     }
 
     [Fact]
