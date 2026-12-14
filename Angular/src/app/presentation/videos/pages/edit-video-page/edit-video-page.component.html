@@ -1,53 +1,129 @@
-<section class="page-container py-10 sm:py-14">
-  <div class="mx-auto max-w-3xl">
-    @if (loading()) {
-      <div class="surface-card h-80 animate-pulse" aria-busy="true"></div>
-    } @else if (error(); as message) {
-      <div class="surface-card p-10 text-center">
-        <p class="text-sm text-red-300">{{ message }}</p>
-        <a routerLink="/manage" class="btn btn-ghost mt-5">Back to your clips</a>
-      </div>
-    } @else if (detail(); as video) {
-      <header class="mb-6">
-        <span class="badge mb-3">Edit</span>
-        <h1 class="section-title">Edit clip</h1>
-        <p class="muted mt-2 truncate text-sm">{{ video.title }}</p>
-      </header>
+<section class="page-container max-w-6xl py-10 sm:py-14">
+  @if (loading()) {
+    <div class="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]" aria-busy="true">
+      <div class="surface-card h-80 animate-pulse"></div>
+      <div class="surface-card h-96 animate-pulse"></div>
+    </div>
+  } @else if (error(); as message) {
+    <div class="surface-card mx-auto max-w-xl p-10 text-center">
+      <p class="text-sm text-red-300">{{ message }}</p>
+      <a routerLink="/manage" class="btn btn-ghost mt-5 rounded-full">Back to your clips</a>
+    </div>
+  } @else if (detail(); as video) {
+    <header class="mb-6">
+      <a
+        [routerLink]="['/videos', video.publicId]"
+        class="inline-flex items-center gap-1 text-sm text-gray-400 transition hover:text-white"
+      >
+        <span class="material-icons text-base" aria-hidden="true">arrow_back</span>
+        Back to clip
+      </a>
+      <h1 class="section-title mt-3">Edit clip</h1>
+      <p class="muted mt-2 truncate text-sm">{{ video.title }}</p>
+    </header>
 
-      <div class="surface-card p-6 sm:p-8">
-        <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div class="aspect-video w-full overflow-hidden rounded-xl bg-[#1b2437] sm:w-48">
-            @if (video.thumbnailUrl) {
-              <img
-                [src]="video.thumbnailUrl"
-                [alt]="video.title"
-                class="h-full w-full object-cover"
-              />
-            } @else {
-              <span class="flex h-full items-center justify-center text-gray-600">
-                <span class="material-icons text-4xl">movie</span>
+    <div class="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <aside class="surface-card overflow-hidden lg:sticky lg:top-28">
+        <div class="relative aspect-video bg-[#131a29]">
+          @if (video.status === 'ready') {
+            <video
+              class="h-full w-full object-cover"
+              [src]="video.videoUrl"
+              [poster]="video.thumbnailUrl"
+              controls
+              preload="metadata"
+              playsinline
+            ></video>
+          } @else if (video.thumbnailUrl) {
+            <img
+              [src]="video.thumbnailUrl"
+              [alt]="video.title"
+              class="h-full w-full object-cover"
+            />
+          } @else {
+            <span class="flex h-full items-center justify-center text-gray-600">
+              <span class="material-icons text-5xl">movie</span>
+            </span>
+          }
+          <span
+            class="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white"
+          >
+            {{ duration(video.durationSeconds) }}
+          </span>
+        </div>
+
+        <div class="p-5">
+          <h2 class="line-clamp-2 font-semibold text-white">{{ video.title }}</h2>
+          <p class="muted mt-1 text-xs">{{ created(video.createdAt) }}</p>
+
+          <div class="mt-4 space-y-2.5 text-sm">
+            <p class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-gray-400">
+                <span class="material-icons text-base" aria-hidden="true">visibility</span>
+                Views
               </span>
-            }
-          </div>
-          <div class="min-w-0 text-sm">
-            <p class="muted">
-              {{ video.visibility === 'private' ? 'Private' : 'Public' }} &middot;
-              {{ duration(video.durationSeconds) }}
+              <span class="font-medium text-white">{{ count(video.viewCount) }}</span>
             </p>
-            <a
-              [routerLink]="['/videos', video.publicId]"
-              class="mt-2 inline-flex text-indigo-300 transition hover:text-indigo-200"
-            >
-              View clip
-            </a>
+            <p class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-gray-400">
+                <span class="material-icons text-base" aria-hidden="true">favorite</span>
+                Likes
+              </span>
+              <span class="font-medium text-white">{{ count(video.likeCount) }}</span>
+            </p>
+            <p class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-gray-400">
+                <span class="material-icons text-base" aria-hidden="true">mode_comment</span>
+                Comments
+              </span>
+              <span class="font-medium text-white">{{ count(video.commentCount) }}</span>
+            </p>
+            <p class="flex items-center justify-between border-t border-white/5 pt-2.5">
+              <span class="text-gray-400">Status</span>
+              @if (video.status === 'ready') {
+                <span class="badge">{{ statusLabel(video.status) }}</span>
+              } @else {
+                <span class="text-amber-300">{{ statusLabel(video.status) }}</span>
+              }
+            </p>
+          </div>
+
+          <a
+            [routerLink]="['/videos', video.publicId]"
+            class="btn btn-ghost mt-5 w-full rounded-full"
+          >
+            <span class="material-icons text-base" aria-hidden="true">open_in_new</span>
+            View clip
+          </a>
+        </div>
+      </aside>
+
+      <div class="surface-card min-w-0 p-5 sm:p-6">
+        <div class="flex items-start gap-3">
+          <span
+            class="bg-indigo-500/15 flex h-10 w-10 flex-none items-center justify-center rounded-xl text-indigo-300"
+            aria-hidden="true"
+          >
+            <span class="material-icons text-xl">edit</span>
+          </span>
+          <div>
+            <h2 class="text-lg font-semibold text-white">Clip details</h2>
+            <p class="muted mt-0.5 text-sm">
+              Changes apply immediately and update everywhere the clip appears.
+            </p>
           </div>
         </div>
 
         <app-form-alert [message]="formError()" />
 
-        <form [formGroup]="form" (ngSubmit)="save()" novalidate class="space-y-4">
+        <form [formGroup]="form" (ngSubmit)="save()" novalidate class="mt-6 space-y-5">
           <div>
-            <label class="form-label" for="edit-title">Title</label>
+            <label class="form-label flex items-baseline justify-between" for="edit-title">
+              <span>Title</span>
+              <span class="text-xs font-normal text-gray-500">
+                {{ form.controls.title.value.length }}/200
+              </span>
+            </label>
             <input
               id="edit-title"
               type="text"
@@ -64,51 +140,137 @@
           </div>
 
           <div>
-            <label class="form-label" for="edit-description">Description</label>
+            <label class="form-label flex items-baseline justify-between" for="edit-description">
+              <span>Description</span>
+              <span class="text-xs font-normal text-gray-500">
+                {{ form.controls.description.value.length }}/5000
+              </span>
+            </label>
             <textarea
               id="edit-description"
-              rows="4"
+              rows="5"
               class="input-field resize-y"
               formControlName="description"
               maxlength="5000"
               placeholder="Tell viewers what happens in this clip"
             ></textarea>
             @if (
-              form.controls.description.touched &&
-              form.controls.description.hasError('maxlength')
+              form.controls.description.touched && form.controls.description.hasError('maxlength')
             ) {
               <p class="form-error">Description must be 5000 characters or fewer.</p>
             }
           </div>
 
-          <div class="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label class="form-label" for="edit-visibility">Visibility</label>
-              <select id="edit-visibility" class="input-field" formControlName="visibility">
-                <option value="public">Public</option>
-                <option value="private">Private</option>
-              </select>
+          <div>
+            <span class="form-label" id="edit-visibility-label">Visibility</span>
+            <div
+              class="flex gap-1 rounded-full bg-white/5 p-1 ring-1 ring-white/5"
+              role="group"
+              aria-labelledby="edit-visibility-label"
+            >
+              <button
+                type="button"
+                class="nav-pill flex flex-1 items-center justify-center gap-2"
+                [class.nav-pill-active]="form.controls.visibility.value === 'public'"
+                [attr.aria-pressed]="form.controls.visibility.value === 'public'"
+                (click)="selectVisibility('public')"
+              >
+                <span class="material-icons text-base" aria-hidden="true">public</span>
+                Public
+              </button>
+              <button
+                type="button"
+                class="nav-pill flex flex-1 items-center justify-center gap-2"
+                [class.nav-pill-active]="form.controls.visibility.value === 'private'"
+                [attr.aria-pressed]="form.controls.visibility.value === 'private'"
+                (click)="selectVisibility('private')"
+              >
+                <span class="material-icons text-base" aria-hidden="true">lock</span>
+                Private
+              </button>
+            </div>
+            <p class="muted mt-2 text-xs">
+              @if (form.controls.visibility.value === 'public') {
+                Anyone can find this clip in the feed.
+              } @else {
+                Only you can see this clip. It stays in your library.
+              }
+            </p>
+          </div>
+
+          <div>
+            <label class="form-label" for="edit-game-search">Game</label>
+            <div class="relative">
+              <span
+                class="material-icons pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base text-gray-500"
+                aria-hidden="true"
+                >search</span
+              >
+              <input
+                id="edit-game-search"
+                type="search"
+                class="input-field rounded-full pl-10"
+                placeholder="Search games..."
+                [value]="gameSearch()"
+                (input)="onGameSearch($event)"
+              />
             </div>
 
-            <div>
-              <label class="form-label" for="edit-game">Game</label>
-              <select id="edit-game" class="input-field" formControlName="gameId">
-                <option [ngValue]="null">No game</option>
-                @for (game of games.games(); track game.id) {
-                  <option [ngValue]="game.id">{{ game.name }}</option>
-                }
-              </select>
+            <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Choose a game">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium ring-1 transition"
+                [class.bg-indigo-500]="form.controls.gameId.value === null"
+                [class.text-white]="form.controls.gameId.value === null"
+                [class.ring-indigo-500]="form.controls.gameId.value === null"
+                [class.bg-white/5]="form.controls.gameId.value !== null"
+                [class.text-gray-300]="form.controls.gameId.value !== null"
+                [class.ring-white/10]="form.controls.gameId.value !== null"
+                [class.hover:bg-white/10]="form.controls.gameId.value !== null"
+                [attr.aria-pressed]="form.controls.gameId.value === null"
+                (click)="selectGame(null)"
+              >
+                No game
+              </button>
+              @for (game of filteredGames(); track game.id) {
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium ring-1 transition"
+                  [class.bg-indigo-500]="form.controls.gameId.value === game.id"
+                  [class.text-white]="form.controls.gameId.value === game.id"
+                  [class.ring-indigo-500]="form.controls.gameId.value === game.id"
+                  [class.bg-white/5]="form.controls.gameId.value !== game.id"
+                  [class.text-gray-300]="form.controls.gameId.value !== game.id"
+                  [class.ring-white/10]="form.controls.gameId.value !== game.id"
+                  [class.hover:bg-white/10]="form.controls.gameId.value !== game.id"
+                  [attr.aria-pressed]="form.controls.gameId.value === game.id"
+                  (click)="selectGame(game.id)"
+                >
+                  @if (game.coverUrl) {
+                    <img [src]="game.coverUrl" alt="" class="h-5 w-5 rounded-full object-cover" />
+                  }
+                  {{ game.name }}
+                </button>
+              }
+              @if (filteredGames().length === 0) {
+                <p class="muted py-1 text-sm">No games match your search.</p>
+              }
             </div>
           </div>
 
-          <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-            <a [routerLink]="['/videos', video.publicId]" class="btn btn-ghost">Cancel</a>
-            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          <div
+            class="flex flex-col-reverse gap-3 border-t border-white/5 pt-5 sm:flex-row sm:justify-end"
+          >
+            <a [routerLink]="['/videos', video.publicId]" class="btn btn-ghost rounded-full">
+              Cancel
+            </a>
+            <button type="submit" class="btn btn-primary rounded-full" [disabled]="saving()">
+              <span class="material-icons text-base" aria-hidden="true">save</span>
               {{ saving() ? 'Saving...' : 'Save changes' }}
             </button>
           </div>
         </form>
       </div>
-    }
-  </div>
+    </div>
+  }
 </section>
