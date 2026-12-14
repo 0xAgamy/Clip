@@ -16,6 +16,8 @@ with MinIO (S3-compatible) storage for video and image files.
 - Private clips that stay visible in the owner's library but are hidden from public endpoints
 - Owner-only editing and deletion
 - Game catalog with admin-only create, update, cover upload, and delete
+- Account settings at `/settings`: profile (display name, bio, avatar), password change,
+  active-session management, and account deletion
 - Lazy-loaded Angular routes, standalone components, `OnPush`, signals, and typed facades
 - Swagger UI in the Development environment
 
@@ -373,6 +375,26 @@ All routes are under `/api`. The API returns an envelope:
 
 Login requires a stable `deviceId`, plus optional `deviceName` and `deviceType` metadata. The
 frontend stores the access token in memory and the refresh token in `localStorage`.
+
+### Users (current account)
+
+All routes require a Bearer token and operate on the signed-in user — there is no
+user-id in the path. `POST /api/auth/logout-all` and `DELETE /api/auth/account` above
+remain the sign-out-everywhere and account-deletion endpoints used by the settings page.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `GET` | `/api/users/me` | Current profile: display name, email, bio, avatar URL, roles |
+| `PUT` | `/api/users/me` | Update display name (trimmed, 1–50) and bio (trimmed, ≤500, empty clears) |
+| `PUT` | `/api/users/me/avatar` | Upload avatar (multipart `avatar` field; JPG/PNG/WebP ≤5 MB) |
+| `DELETE` | `/api/users/me/avatar` | Remove avatar (idempotent) |
+| `POST` | `/api/users/me/change-password` | Change password; revokes every other session |
+| `GET` | `/api/users/me/sessions` | Active devices with the current one flagged (`isCurrent`) |
+| `DELETE` | `/api/users/me/sessions/{deviceId}` | Revoke one device's session (idempotent) |
+
+Email is shown read-only in settings and cannot be changed yet. Avatar URLs are
+presigned and expire, so they are returned fresh by profile responses rather than
+embedded in access tokens.
 
 ### Videos
 
