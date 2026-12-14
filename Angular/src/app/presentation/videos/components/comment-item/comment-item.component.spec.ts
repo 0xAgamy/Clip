@@ -8,7 +8,7 @@ function comment(overrides: Partial<VideoComment> = {}): VideoComment {
     content: 'Great clip!',
     createdAt: new Date('2026-12-01T00:00:00Z'),
     updatedAt: null,
-    author: { userId: 'user-2', displayName: 'Grace' },
+    author: { userId: 'user-2', displayName: 'Grace', profileImageUrl: null },
     ...overrides,
   };
 }
@@ -44,6 +44,25 @@ describe('CommentItemComponent', () => {
     expect(text).toContain('Grace');
     expect(text).toContain('Great clip!');
     expect(text).not.toContain('(edited)');
+  });
+
+  it('renders the author avatar when a profile image URL is present', () => {
+    fixture.componentRef.setInput(
+      'comment',
+      comment({
+        author: {
+          userId: 'user-2',
+          displayName: 'Grace',
+          profileImageUrl: 'https://img/grace.png',
+        },
+      }),
+    );
+    fixture.detectChanges();
+
+    const image =
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLImageElement>('img');
+
+    expect(image?.getAttribute('src')).toBe('https://img/grace.png');
   });
 
   it('shows an edited marker when updatedAt is set', () => {

@@ -1,6 +1,7 @@
 export interface VideoCommentAuthor {
   readonly userId: string;
   readonly displayName: string;
+  readonly profileImageUrl: string | null;
 }
 
 export interface VideoComment {

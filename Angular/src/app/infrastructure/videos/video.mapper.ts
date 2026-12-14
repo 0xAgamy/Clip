@@ -53,6 +53,7 @@ export function toVideoSummary(contract: VideoListItemContract): VideoSummary {
     createdAt: new Date(contract.createdAt),
     visibility: toVideoVisibility(contract.visibility),
     ownerDisplayName: contract.ownerDisplayName,
+    ownerProfileImageUrl: contract.ownerProfileImageUrl ?? null,
   };
 }
 
@@ -89,6 +90,7 @@ export function toVideoDetails(contract: VideoDetailsContract): VideoDetails {
     owner: {
       userId: contract.owner.userId,
       displayName: contract.owner.displayName,
+      profileImageUrl: contract.owner.profileImageUrl ?? null,
     },
     game: contract.game === null ? null : { id: contract.game.id, name: contract.game.name },
     tags: contract.tags.map((tag) => ({ id: tag.id, name: tag.name })),
@@ -120,6 +122,7 @@ export function toVideoComment(contract: CommentContract): VideoComment {
     author: {
       userId: contract.author.userId,
       displayName: contract.author.displayName,
+      profileImageUrl: contract.author.profileImageUrl ?? null,
     },
   };
 }

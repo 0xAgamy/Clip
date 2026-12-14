@@ -10,11 +10,13 @@ export interface VideoListItemContract {
   /** Numeric .NET enum: 1 Public, 2 Private. */
   readonly visibility: number;
   readonly ownerDisplayName: string;
+  readonly ownerProfileImageUrl: string | null;
 }
 
 export interface VideoOwnerContract {
   readonly userId: string;
   readonly displayName: string;
+  readonly profileImageUrl: string | null;
 }
 
 export interface VideoGameContract {
@@ -92,6 +94,7 @@ export interface LikeResultContract {
 export interface CommentAuthorContract {
   readonly userId: string;
   readonly displayName: string;
+  readonly profileImageUrl: string | null;
 }
 
 export interface CommentContract {

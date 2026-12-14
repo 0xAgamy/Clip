@@ -59,6 +59,12 @@ export class VideoDetailPageComponent {
   protected readonly likes = computed(() => formatCount(this.detail()?.likeCount ?? 0));
   protected readonly likedByMe = computed(() => this.detail()?.likedByMe ?? false);
 
+  protected readonly ownerImageFailed = signal(false);
+  private trackedOwnerAvatarUrl: string | null | undefined;
+  protected readonly hasOwnerAvatar = computed(
+    () => this.detail()?.owner.profileImageUrl != null && !this.ownerImageFailed(),
+  );
+
   protected readonly confirmingDelete = signal(false);
   protected readonly likePending = signal(false);
   protected readonly deleting = signal(false);
@@ -68,6 +74,15 @@ export class VideoDetailPageComponent {
     effect(() => {
       const publicId = this.publicId();
       untracked(() => void this.load(publicId));
+    });
+
+    effect(() => {
+      const url = this.detail()?.owner.profileImageUrl ?? null;
+
+      if (url !== this.trackedOwnerAvatarUrl) {
+        this.trackedOwnerAvatarUrl = url;
+        untracked(() => this.ownerImageFailed.set(false));
+      }
     });
 
     this.destroyRef.onDestroy(() => this.videos.clearDetail());

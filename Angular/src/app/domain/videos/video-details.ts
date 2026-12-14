@@ -3,6 +3,7 @@ import { VideoStatus, VideoVisibility } from './video-enums';
 export interface VideoOwner {
   readonly userId: string;
   readonly displayName: string;
+  readonly profileImageUrl: string | null;
 }
 
 export interface VideoGame {

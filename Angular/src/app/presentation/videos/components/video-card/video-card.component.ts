@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VideoSummary } from '@domain/videos/video-summary';
 import { formatCount, formatDate, formatDuration, formatRelativeDate } from '../../video-format';
@@ -54,11 +62,22 @@ import { formatCount, formatDate, formatDuration, formatRelativeDate } from '../
         </h2>
 
         <div class="mt-auto flex items-center gap-2 text-xs text-gray-400">
-          <span
-            class="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-indigo-500/20 text-[11px] font-bold uppercase text-indigo-300"
-          >
-            {{ initial() }}
-          </span>
+          @if (hasAvatar()) {
+            <img
+              [src]="video().ownerProfileImageUrl"
+              [alt]="video().ownerDisplayName + ' avatar'"
+              class="h-7 w-7 flex-none rounded-full object-cover"
+              loading="lazy"
+              (error)="imageFailed.set(true)"
+            />
+          } @else {
+            <span
+              class="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-indigo-500/20 text-[11px] font-bold uppercase text-indigo-300"
+              aria-hidden="true"
+            >
+              {{ initial() }}
+            </span>
+          }
           <span class="truncate">{{ video().ownerDisplayName }}</span>
           <span class="ml-auto flex-none" [title]="createdTitle()">{{ created() }}</span>
         </div>
@@ -82,4 +101,21 @@ export class VideoCardComponent {
   protected readonly likes = computed(() => formatCount(this.video().likeCount));
   protected readonly comments = computed(() => formatCount(this.video().commentCount));
   protected readonly initial = computed(() => this.video().ownerDisplayName.charAt(0) || '?');
+  protected readonly imageFailed = signal(false);
+  private trackedAvatarUrl: string | null | undefined;
+  protected readonly hasAvatar = computed(
+    () => this.video().ownerProfileImageUrl !== null && !this.imageFailed(),
+  );
+
+  constructor() {
+    effect(() => {
+      // A recycled card with a new owner gets a fresh avatar load attempt.
+      const url = this.video().ownerProfileImageUrl;
+
+      if (url !== this.trackedAvatarUrl) {
+        this.trackedAvatarUrl = url;
+        untracked(() => this.imageFailed.set(false));
+      }
+    });
+  }
 }
