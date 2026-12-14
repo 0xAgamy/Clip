@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Clips.Domain.Enums;
 
 namespace Clips.Application.DTOs.Video;
 
@@ -19,4 +20,6 @@ public sealed class VideoQuery
 
     [MaxLength(50)]
     public string? Tag { get; init; }
+
+    public VideoVisibility? Visibility { get; init; }
 }

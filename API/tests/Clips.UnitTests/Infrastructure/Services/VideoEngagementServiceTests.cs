@@ -9,6 +9,7 @@ using Clips.UnitTests.TestSupport;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 
 namespace Clips.UnitTests.Infrastructure.Services;
 
@@ -139,6 +140,8 @@ public class VideoEngagementServiceTests
         result.Data!.Content.Should().Be("Nice clip!");
         result.Data.Author.UserId.Should().Be(OtherUserId);
         result.Data.Author.DisplayName.Should().Be("Other User");
+        result.Data.Author.ProfileImageUrl
+            .Should().Be("https://signed.example/avatars/other.png");
         result.Data.UpdatedAt.Should().BeNull();
         (await ReloadVideoAsync(harness, 1)).CommentCount.Should().Be(1);
     }
@@ -383,20 +386,29 @@ public class VideoEngagementServiceTests
         {
             var factory = new TestDbContextFactory();
             var context = factory.CreateContext();
+            var otherUser = TestData.User(
+                id: OtherUserId,
+                email: "other@example.com",
+                displayName: "Other User");
+            otherUser.AvatarKey = "avatars/other.png";
             context.Users.AddRange(
                 TestData.User(id: OwnerUserId),
-                TestData.User(
-                    id: OtherUserId,
-                    email: "other@example.com",
-                    displayName: "Other User"),
+                otherUser,
                 TestData.User(
                     id: StrangerUserId,
                     email: "stranger@example.com",
                     displayName: "Stranger User"));
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
+            var avatarService = Substitute.For<Clips.Application.Interfaces.Storage.IAvatarService>();
+            avatarService
+                .GetAvatarUrlAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult(
+                    $"https://signed.example/{call.Arg<string>()}"));
+
             var service = new VideoEngagementService(
                 context,
+                avatarService,
                 new TestLogger<VideoEngagementService>(),
                 Options.Create(new VideoSettings()));
 

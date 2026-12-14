@@ -1,6 +1,7 @@
 using Clips.Application.DTOs.Common;
 using Clips.Application.DTOs.Engagement;
 using Clips.Application.Interfaces;
+using Clips.Application.Interfaces.Storage;
 using Clips.Application.Logging;
 using Clips.Application.models;
 using Clips.Application.Settings;
@@ -17,15 +18,18 @@ namespace Clips.Infrastructure.Services;
 public partial class VideoEngagementService : IVideoEngagementService
 {
     private readonly ApplicationDbContext _context;
+    private readonly IAvatarService _avatarService;
     private readonly ILogger<VideoEngagementService> _logger;
     private readonly VideoSettings _settings;
 
     public VideoEngagementService(
         ApplicationDbContext context,
+        IAvatarService avatarService,
         ILogger<VideoEngagementService> logger,
         IOptions<VideoSettings> videoSettings)
     {
         _context = context;
+        _avatarService = avatarService;
         _logger = logger;
         _settings = videoSettings.Value;
     }
@@ -142,10 +146,17 @@ public partial class VideoEngagementService : IVideoEngagementService
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
+        var items = new List<CommentDto>(pageItems.Count);
+
+        foreach (var item in pageItems)
+        {
+            items.Add(await MapCommentAsync(item, cancellationToken));
+        }
+
         return ApiResponseGeneric<PagedResult<CommentDto>>.Ok(
             new PagedResult<CommentDto>
             {
-                Items = pageItems.Select(MapComment).ToList(),
+                Items = items,
                 Page = page,
                 PageSize = pageSize,
                 TotalCount = totalCount
@@ -194,7 +205,7 @@ public partial class VideoEngagementService : IVideoEngagementService
         comment.User = user!;
 
         return ApiResponseGeneric<CommentDto>.Ok(
-            MapComment(comment),
+            await MapCommentAsync(comment, cancellationToken),
             "Comment created.");
     }
 
@@ -246,7 +257,7 @@ public partial class VideoEngagementService : IVideoEngagementService
         LogCommentUpdated(_logger, publicId, comment.Id, userId);
 
         return ApiResponseGeneric<CommentDto>.Ok(
-            MapComment(comment),
+            await MapCommentAsync(comment, cancellationToken),
             "Comment updated.");
     }
 
@@ -351,8 +362,15 @@ public partial class VideoEngagementService : IVideoEngagementService
         return true;
     }
 
-    private static CommentDto MapComment(Comment comment)
+    private async Task<CommentDto> MapCommentAsync(
+        Comment comment,
+        CancellationToken cancellationToken)
     {
+        var avatarKey = comment.User?.AvatarKey;
+        var profileImageUrl = string.IsNullOrWhiteSpace(avatarKey)
+            ? null
+            : await _avatarService.GetAvatarUrlAsync(avatarKey, cancellationToken);
+
         return new CommentDto
         {
             Id = comment.Id,
@@ -362,7 +380,8 @@ public partial class VideoEngagementService : IVideoEngagementService
             Author = new CommentAuthorDto
             {
                 UserId = comment.UserId,
-                DisplayName = comment.User?.DisplayName ?? string.Empty
+                DisplayName = comment.User?.DisplayName ?? string.Empty,
+                ProfileImageUrl = profileImageUrl
             }
         };
     }

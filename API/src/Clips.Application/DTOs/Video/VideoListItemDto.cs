@@ -23,4 +23,6 @@ public sealed class VideoListItemDto
     public VideoVisibility Visibility { get; init; }
 
     public string OwnerDisplayName { get; init; } = string.Empty;
+
+    public string? OwnerProfileImageUrl { get; init; }
 }
