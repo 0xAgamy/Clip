@@ -5,4 +5,6 @@ public sealed class VideoOwnerDto
     public string UserId { get; init; } = string.Empty;
 
     public string DisplayName { get; init; } = string.Empty;
+
+    public string? ProfileImageUrl { get; init; }
 }

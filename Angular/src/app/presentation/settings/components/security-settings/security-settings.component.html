@@ -1,0 +1,65 @@
+<section aria-labelledby="security-settings-heading">
+  <div class="flex items-start gap-3">
+    <span
+      class="bg-indigo-500/15 flex h-10 w-10 flex-none items-center justify-center rounded-xl text-indigo-300"
+      aria-hidden="true"
+    >
+      <span class="material-icons text-xl">lock</span>
+    </span>
+    <div>
+      <h2 id="security-settings-heading" class="text-lg font-semibold text-white">
+        Change password
+      </h2>
+      <p class="muted mt-0.5 text-sm">Changing your password signs out your other sessions.</p>
+    </div>
+  </div>
+
+  <form class="mt-4 space-y-4" [formGroup]="form" (ngSubmit)="submit()">
+    <app-form-alert [message]="formError()" />
+
+    <div>
+      <label for="settings-current-password" class="form-label"> Current password </label>
+      <input
+        id="settings-current-password"
+        class="input-field"
+        type="password"
+        formControlName="currentPassword"
+        autocomplete="current-password"
+      />
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="settings-new-password" class="form-label"> New password </label>
+        <input
+          id="settings-new-password"
+          class="input-field"
+          type="password"
+          formControlName="newPassword"
+          autocomplete="new-password"
+        />
+        @if (form.controls.newPassword.touched && form.controls.newPassword.hasError('minlength')) {
+          <p class="mt-1 text-xs text-red-300">New password must be at least 6 characters.</p>
+        }
+      </div>
+
+      <div>
+        <label for="settings-confirm-password" class="form-label"> Confirm new password </label>
+        <input
+          id="settings-confirm-password"
+          class="input-field"
+          type="password"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+        />
+        @if (form.controls.confirmPassword.touched && form.hasError('passwordMismatch')) {
+          <p class="mt-1 text-xs text-red-300">Passwords do not match.</p>
+        }
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary rounded-full" [disabled]="submitting()">
+      {{ submitting() ? 'Changing...' : 'Change password' }}
+    </button>
+  </form>
+</section>

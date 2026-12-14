@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { VideoComment } from '@domain/videos/video-engagement';
 import { formatDate, formatRelativeDate } from '../../video-format';
@@ -13,12 +22,21 @@ export const MAX_COMMENT_LENGTH = 1000;
   template: `
     <article class="surface-card p-4">
       <div class="flex items-start gap-3">
-        <span
-          class="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-indigo-500/20 text-xs font-bold uppercase text-indigo-300"
-          aria-hidden="true"
-        >
-          {{ initial() }}
-        </span>
+        @if (hasAvatar()) {
+          <img
+            [src]="comment().author.profileImageUrl"
+            [alt]="comment().author.displayName + ' avatar'"
+            class="h-8 w-8 flex-none rounded-full object-cover"
+            (error)="imageFailed.set(true)"
+          />
+        } @else {
+          <span
+            class="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-indigo-500/20 text-xs font-bold uppercase text-indigo-300"
+            aria-hidden="true"
+          >
+            {{ initial() }}
+          </span>
+        }
 
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -119,9 +137,15 @@ export class CommentItemComponent {
   readonly deleted = output<void>();
 
   protected readonly maxLength = MAX_COMMENT_LENGTH;
+  protected readonly imageFailed = signal(false);
+  private trackedAvatarUrl: string | null | undefined;
   protected readonly editing = signal(false);
   protected readonly confirmingDelete = signal(false);
   protected readonly draft = signal('');
+
+  protected readonly hasAvatar = computed(
+    () => this.comment().author.profileImageUrl !== null && !this.imageFailed(),
+  );
 
   protected readonly initial = computed(() => this.comment().author.displayName.charAt(0) || '?');
   protected readonly created = computed(() => formatRelativeDate(this.comment().createdAt));
@@ -131,6 +155,18 @@ export class CommentItemComponent {
 
     return value.length > 0 && value.length <= MAX_COMMENT_LENGTH;
   });
+
+  constructor() {
+    effect(() => {
+      // A different comment (or a new avatar URL) gets a fresh load attempt.
+      const url = this.comment().author.profileImageUrl;
+
+      if (url !== this.trackedAvatarUrl) {
+        this.trackedAvatarUrl = url;
+        untracked(() => this.imageFailed.set(false));
+      }
+    });
+  }
 
   protected startEdit(): void {
     this.draft.set(this.comment().content);

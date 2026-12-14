@@ -1,0 +1,112 @@
+<section aria-labelledby="sessions-settings-heading">
+  <div class="flex items-start gap-3">
+    <span
+      class="bg-indigo-500/15 flex h-10 w-10 flex-none items-center justify-center rounded-xl text-indigo-300"
+      aria-hidden="true"
+    >
+      <span class="material-icons text-xl">devices</span>
+    </span>
+    <div>
+      <h2 id="sessions-settings-heading" class="text-lg font-semibold text-white">
+        Active sessions
+      </h2>
+      <p class="muted mt-0.5 text-sm">Devices currently signed in to your account.</p>
+    </div>
+  </div>
+
+  <app-form-alert [message]="actionError()" />
+
+  @if (loading() && sessions() === null) {
+    <div class="mt-4 space-y-3" aria-busy="true">
+      @for (row of [0, 1]; track row) {
+        <div class="surface-card h-20 animate-pulse"></div>
+      }
+    </div>
+  } @else if (error(); as message) {
+    @if (sessions() === null) {
+      <div class="surface-card mt-4 p-6 text-center">
+        <p class="text-sm text-red-300">{{ message }}</p>
+        <button type="button" class="btn btn-ghost mt-4" (click)="retry()">Try again</button>
+      </div>
+    } @else {
+      <p class="mt-4 text-sm text-red-300">{{ message }}</p>
+    }
+  }
+
+  @if (sessions(); as items) {
+    @if (items.length === 0) {
+      <p class="muted mt-4 text-sm">No active sessions found.</p>
+    } @else {
+      <ul class="mt-2 divide-y divide-white/5">
+        @for (session of items; track session.deviceId) {
+          <li class="flex items-center gap-3 py-4 first:pt-2 last:pb-0">
+            <span
+              class="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-white/5 text-gray-300"
+              aria-hidden="true"
+            >
+              <span class="material-icons text-xl">{{ deviceIcon(session) }}</span>
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-semibold text-white">
+                {{ session.deviceName || 'Unknown device' }}
+                @if (session.isCurrent) {
+                  <span class="badge ml-1">This device</span>
+                }
+              </p>
+              <p class="text-xs text-gray-500">
+                Last used
+                <span [title]="lastUsedTitle(session)">{{ lastUsed(session) }}</span>
+                &middot; expires
+                <span [title]="expiresTitle(session)">{{
+                  session.expiresAtUtc.toLocaleDateString()
+                }}</span>
+              </p>
+            </div>
+            @if (!session.isCurrent) {
+              <button
+                type="button"
+                class="btn btn-ghost flex-none rounded-full px-4 py-1.5 text-xs"
+                [disabled]="revokingDeviceId() === session.deviceId"
+                (click)="revoke(session)"
+              >
+                {{ revokingDeviceId() === session.deviceId ? 'Revoking...' : 'Revoke' }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      <div class="mt-5">
+        @if (confirmingRevokeAll()) {
+          <p class="text-sm text-red-300">This signs you out everywhere, including this device.</p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="btn btn-danger"
+              [disabled]="revokingAll()"
+              (click)="revokeAll()"
+            >
+              {{ revokingAll() ? 'Signing out...' : 'Confirm sign out everywhere' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              [disabled]="revokingAll()"
+              (click)="confirmingRevokeAll.set(false)"
+            >
+              Cancel
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-ghost rounded-full"
+            (click)="confirmingRevokeAll.set(true)"
+          >
+            Sign out everywhere
+          </button>
+        }
+      </div>
+    }
+  }
+</section>

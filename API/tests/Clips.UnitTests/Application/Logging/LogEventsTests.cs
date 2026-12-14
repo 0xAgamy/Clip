@@ -14,7 +14,8 @@ public class LogEventsTests
         (3000, 3099),
         (3100, 3199),
         (4000, 4099),
-        (5000, 5099)
+        (5000, 5099),
+        (6000, 6099)
     ];
 
     [Fact]
@@ -41,6 +42,7 @@ public class LogEventsTests
             .Concat(StorageEventIds())
             .Concat(GameEventIds())
             .Concat(EngagementEventIds())
+            .Concat(AccountSettingsEventIds())
             .ToArray();
 
         grouped.Should().BeEquivalentTo(GetEventIds());
@@ -211,6 +213,25 @@ public class LogEventsTests
             LogEvents.CommentUpdated,
             LogEvents.CommentDeleted,
             LogEvents.EngagementRejected
+        ];
+    }
+
+    [Fact]
+    public void AccountSettingsEventIds_AreInsideAccountSettingsRange()
+    {
+        AccountSettingsEventIds().Should().OnlyContain(id => id >= 6000 && id <= 6099);
+    }
+
+    private static int[] AccountSettingsEventIds()
+    {
+        return
+        [
+            LogEvents.ProfileUpdated,
+            LogEvents.AvatarUpdated,
+            LogEvents.AvatarRemoved,
+            LogEvents.PasswordChanged,
+            LogEvents.SessionRevoked,
+            LogEvents.AccountSettingsRejected
         ];
     }
 

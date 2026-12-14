@@ -820,6 +820,11 @@ namespace Clips.Infrastructure.Services
                     video.Status == VideoStatus.Ready &&
                     (includePrivate || video.Visibility == VideoVisibility.Public));
 
+            if (query.Visibility is { } visibility)
+            {
+                videos = videos.Where(video => video.Visibility == visibility);
+            }
+
             if (!string.IsNullOrWhiteSpace(query.Search))
             {
                 var pattern = $"%{query.Search.Trim()}%";
@@ -932,7 +937,12 @@ namespace Clips.Infrastructure.Services
                 Owner = new VideoOwnerDto
                 {
                     UserId = video.UserId,
-                    DisplayName = video.User.DisplayName
+                    DisplayName = video.User.DisplayName,
+                    ProfileImageUrl = string.IsNullOrWhiteSpace(video.User.AvatarKey)
+                        ? null
+                        : await _storage.GetPresignedUrlAsync(
+                            video.User.AvatarKey,
+                            cancellationToken)
                 },
                 Game = video.Game is null
                     ? null
@@ -975,7 +985,12 @@ namespace Clips.Infrastructure.Services
                     CommentCount = video.CommentCount,
                     CreatedAt = video.CreatedAt,
                     Visibility = video.Visibility,
-                    OwnerDisplayName = video.User.DisplayName
+                    OwnerDisplayName = video.User.DisplayName,
+                    OwnerProfileImageUrl = string.IsNullOrWhiteSpace(video.User.AvatarKey)
+                        ? null
+                        : await _storage.GetPresignedUrlAsync(
+                            video.User.AvatarKey,
+                            cancellationToken)
                 });
             }
 

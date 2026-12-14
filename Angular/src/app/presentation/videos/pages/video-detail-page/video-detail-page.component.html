@@ -52,6 +52,14 @@
         </div>
 
         <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-400">
+          @if (hasOwnerAvatar()) {
+            <img
+              [src]="video.owner.profileImageUrl"
+              [alt]="video.owner.displayName + ' avatar'"
+              class="h-6 w-6 rounded-full object-cover"
+              (error)="ownerImageFailed.set(true)"
+            />
+          }
           <span class="text-gray-300">{{ video.owner.displayName }}</span>
           <span class="text-gray-600">&middot;</span>
           <span [title]="createdTitle()">{{ created() }}</span>

@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using NSubstitute;
 
 namespace Clips.IntegrationTests.Services;
 
@@ -63,6 +64,7 @@ public sealed class VideoEngagementServiceIntegrationTests : IntegrationTest
         await using var context = CreateContext();
         var service = new VideoEngagementService(
             context,
+            Substitute.For<Clips.Application.Interfaces.Storage.IAvatarService>(),
             NullLogger<VideoEngagementService>.Instance,
             Options.Create(new VideoSettings()));
 

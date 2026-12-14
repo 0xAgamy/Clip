@@ -1,0 +1,55 @@
+<section aria-labelledby="danger-zone-heading">
+  <div class="flex items-start gap-3">
+    <span
+      class="bg-red-500/15 flex h-10 w-10 flex-none items-center justify-center rounded-xl text-red-300"
+      aria-hidden="true"
+    >
+      <span class="material-icons text-xl">warning</span>
+    </span>
+    <div>
+      <h2 id="danger-zone-heading" class="text-lg font-semibold text-red-300">Delete account</h2>
+      <p class="muted mt-0.5 text-sm leading-relaxed">
+        Permanently deletes your account, clips, likes, and comments. This cannot be undone.
+      </p>
+    </div>
+  </div>
+
+  <app-form-alert [message]="error()" />
+
+  @if (confirming()) {
+    <form class="mt-4 space-y-3" (ngSubmit)="confirmDelete()">
+      <div>
+        <label for="danger-zone-password" class="form-label"> Confirm your password </label>
+        <input
+          id="danger-zone-password"
+          class="input-field"
+          type="password"
+          name="deletePassword"
+          autocomplete="current-password"
+          [(ngModel)]="password"
+        />
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          class="btn btn-danger rounded-full"
+          [disabled]="deleting() || password().length === 0"
+        >
+          {{ deleting() ? 'Deleting...' : 'Permanently delete account' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost rounded-full"
+          [disabled]="deleting()"
+          (click)="cancel()"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  } @else {
+    <button type="button" class="btn btn-danger mt-4 rounded-full" (click)="confirming.set(true)">
+      Delete account
+    </button>
+  }
+</section>

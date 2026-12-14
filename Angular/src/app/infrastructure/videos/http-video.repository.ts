@@ -165,6 +165,8 @@ function toParams(query: VideoQuery): QueryParams {
     sort: toVideoSortValue(query.sort),
     gameId: query.gameId ?? undefined,
     tag: query.tag?.trim() || undefined,
+    // Numeric .NET enum: 1 Public, 2 Private.
+    visibility: query.visibility === 'private' ? 2 : query.visibility === 'public' ? 1 : undefined,
   };
 }
 

@@ -41,6 +41,15 @@ export const routes: Routes = [
           import('./presentation/videos/videos.routes').then((module) => module.VIDEO_ROUTES),
       },
       {
+        path: 'settings',
+        title: 'Account settings',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./presentation/settings/pages/settings-page/settings-page.component').then(
+            (module) => module.SettingsPageComponent,
+          ),
+      },
+      {
         path: 'games',
         loadChildren: () =>
           import('./presentation/games/games.routes').then((module) => module.GAME_ROUTES),

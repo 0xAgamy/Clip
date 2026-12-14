@@ -77,7 +77,7 @@ export class VideosFacade {
     }
   }
 
-  async loadMine(query: VideoQuery = {}): Promise<void> {
+  async loadMine(query: VideoQuery = {}, append = false): Promise<void> {
     const sequence = ++this.mineSequence;
     this.mineLoadingState.set(true);
     this.mineErrorState.set(null);
@@ -88,7 +88,20 @@ export class VideosFacade {
         return;
       }
 
-      this.mineState.set(result);
+      if (append) {
+        const current = this.mineState();
+        const knownIds = new Set((current?.items ?? []).map((item) => item.publicId));
+
+        this.mineState.set({
+          ...result,
+          items: [
+            ...(current?.items ?? []),
+            ...result.items.filter((item) => !knownIds.has(item.publicId)),
+          ],
+        });
+      } else {
+        this.mineState.set(result);
+      }
     } catch (error) {
       if (sequence !== this.mineSequence) {
         return;

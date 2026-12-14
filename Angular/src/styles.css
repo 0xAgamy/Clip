@@ -90,6 +90,19 @@
     @apply bg-indigo-500/20 text-indigo-300;
   }
 
+  /* Floating navbar pills */
+  .nav-pill {
+    @apply rounded-full px-3.5 py-1.5 text-sm font-medium text-gray-300 transition duration-200 hover:bg-white/10 hover:text-white;
+  }
+
+  .nav-pill-active {
+    @apply bg-indigo-500 text-white shadow-md shadow-indigo-500/30 hover:bg-indigo-500 hover:text-white;
+  }
+
+  .account-menu-item {
+    @apply flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-gray-200 transition duration-150 hover:bg-white/5 hover:text-white;
+  }
+
   .badge {
     @apply inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-indigo-300;
   }

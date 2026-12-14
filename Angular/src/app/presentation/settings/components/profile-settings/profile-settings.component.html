@@ -1,0 +1,120 @@
+<section aria-labelledby="profile-settings-heading">
+  <div class="flex items-start gap-3">
+    <span
+      class="bg-indigo-500/15 flex h-10 w-10 flex-none items-center justify-center rounded-xl text-indigo-300"
+      aria-hidden="true"
+    >
+      <span class="material-icons text-xl">person</span>
+    </span>
+    <div>
+      <h2 id="profile-settings-heading" class="text-lg font-semibold text-white">Profile</h2>
+      <p class="muted mt-0.5 text-sm">This is how you appear across CLIP.</p>
+    </div>
+  </div>
+
+  @if (profile(); as current) {
+    <div class="mt-4 flex flex-wrap items-center gap-4">
+      @if (hasAvatar()) {
+        <img
+          [src]="current.profileImageUrl"
+          [alt]="current.displayName + ' avatar'"
+          class="h-16 w-16 rounded-full object-cover ring-1 ring-white/10"
+          (error)="imageFailed.set(true)"
+        />
+      } @else {
+        <span
+          class="flex h-16 w-16 items-center justify-center rounded-full bg-indigo-500/20 text-xl font-bold uppercase text-indigo-300"
+          aria-hidden="true"
+        >
+          {{ initial() }}
+        </span>
+      }
+
+      <div>
+        <div class="flex flex-wrap gap-2">
+          <label class="btn btn-ghost rounded-full" for="avatar-upload">
+            {{ uploading() ? 'Uploading...' : 'Upload avatar' }}
+          </label>
+          <input
+            id="avatar-upload"
+            class="sr-only"
+            type="file"
+            [attr.accept]="accept"
+            [disabled]="uploading()"
+            (change)="onAvatarSelected($event)"
+          />
+          @if (current.profileImageUrl) {
+            <button
+              type="button"
+              class="btn btn-ghost rounded-full"
+              [disabled]="removing() || uploading()"
+              (click)="removeAvatar()"
+            >
+              {{ removing() ? 'Removing...' : 'Remove avatar' }}
+            </button>
+          }
+        </div>
+        <p class="muted mt-2 text-xs">JPG, PNG, or WebP up to 5 MB.</p>
+      </div>
+    </div>
+
+    <app-form-alert [message]="avatarError()" />
+
+    <form class="mt-6 space-y-4" [formGroup]="form" (ngSubmit)="save()">
+      <app-form-alert [message]="formError()" />
+
+      <div>
+        <label for="settings-display-name" class="form-label"> Display name </label>
+        <input
+          id="settings-display-name"
+          class="input-field"
+          type="text"
+          formControlName="displayName"
+          maxlength="50"
+          autocomplete="name"
+        />
+        @if (form.controls.displayName.touched && form.controls.displayName.hasError('required')) {
+          <p class="mt-1 text-xs text-red-300">Display name is required.</p>
+        }
+      </div>
+
+      <div>
+        <label for="settings-bio" class="form-label">
+          Bio
+          <span class="text-gray-500"> ({{ form.controls.bio.value.length }}/500) </span>
+        </label>
+        <textarea
+          id="settings-bio"
+          class="input-field resize-y"
+          rows="4"
+          formControlName="bio"
+          maxlength="500"
+          placeholder="Tell other players about yourself..."
+        ></textarea>
+      </div>
+
+      <div>
+        <label for="settings-email" class="form-label"> Email </label>
+        <input
+          id="settings-email"
+          class="input-field opacity-60"
+          type="email"
+          [value]="current.email"
+          readonly
+          aria-describedby="settings-email-note"
+        />
+        <p id="settings-email-note" class="muted mt-1 text-xs">
+          Your email is used to sign in and cannot be changed here yet.
+        </p>
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary rounded-full"
+        [disabled]="saving() || form.pristine"
+      >
+        {{ saving() ? 'Saving...' : 'Save changes' }}
+      </button>
+    </form>
+  }
+</section>

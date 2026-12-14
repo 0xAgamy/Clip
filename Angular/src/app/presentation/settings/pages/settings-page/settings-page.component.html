@@ -1,0 +1,158 @@
+<section class="page-container max-w-6xl py-8 sm:py-10">
+  <h1 class="text-2xl font-bold text-white sm:text-3xl">Account settings</h1>
+  <p class="muted mt-1.5 text-sm">Manage your profile, security, and active sessions.</p>
+
+  @if (profileLoading() && profile() === null) {
+    <div class="mt-6" aria-busy="true">
+      <div class="surface-card h-36 animate-pulse"></div>
+      <div class="mt-6 grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <div class="surface-card h-48 animate-pulse"></div>
+        <div class="space-y-4">
+          <div class="surface-card h-64 animate-pulse"></div>
+          <div class="surface-card h-48 animate-pulse"></div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    @if (profileError(); as message) {
+      @if (profile() === null) {
+        <div class="surface-card mt-6 p-8 text-center">
+          <app-form-alert [message]="message" />
+          <button type="button" class="btn btn-ghost mt-4" (click)="retry()">Try again</button>
+        </div>
+      }
+    }
+
+    @if (profile(); as current) {
+      <div
+        class="surface-card relative mt-6 flex flex-col items-center gap-5 overflow-hidden p-6 text-center sm:flex-row sm:p-8 sm:text-left"
+      >
+        <div
+          class="pointer-events-none absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-transparent to-transparent"
+          aria-hidden="true"
+        ></div>
+
+        <div class="relative flex-none">
+          @if (hasBannerAvatar()) {
+            <img
+              [src]="current.profileImageUrl"
+              [alt]="current.displayName + ' avatar'"
+              class="h-24 w-24 rounded-full object-cover ring-4 ring-white/10"
+              (error)="bannerImageFailed.set(true)"
+            />
+          } @else {
+            <span
+              class="flex h-24 w-24 items-center justify-center rounded-full bg-indigo-500/20 text-3xl font-bold uppercase text-indigo-300 ring-4 ring-white/5"
+              aria-hidden="true"
+            >
+              {{ bannerInitial() }}
+            </span>
+          }
+        </div>
+
+        <div class="relative min-w-0">
+          <h2 class="truncate text-2xl font-bold text-white">
+            {{ current.displayName }}
+          </h2>
+          <p class="muted mt-0.5 truncate text-sm">{{ current.email }}</p>
+          <div
+            class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:justify-start"
+          >
+            <span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
+              <span class="material-icons text-base" aria-hidden="true">calendar_month</span>
+              Joined {{ memberSince() }}
+            </span>
+            @for (role of roleBadges(); track role) {
+              <span class="badge">{{ role }}</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <aside class="min-w-0 lg:sticky lg:top-28">
+          <nav
+            aria-label="Settings sections"
+            class="flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-white/[0.03] p-1.5 ring-1 ring-white/5 [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:p-2 [&::-webkit-scrollbar]:hidden"
+          >
+            <button
+              type="button"
+              class="flex flex-none items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-300 transition hover:bg-white/10 hover:text-white lg:w-full lg:rounded-xl lg:px-3"
+              [class.nav-pill-active]="activeSection() === 'profile'"
+              [attr.aria-current]="activeSection() === 'profile' ? 'true' : null"
+              (click)="selectSection('profile')"
+            >
+              <span class="material-icons text-base" aria-hidden="true">person</span>
+              Profile
+            </button>
+            <button
+              type="button"
+              class="flex flex-none items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-300 transition hover:bg-white/10 hover:text-white lg:w-full lg:rounded-xl lg:px-3"
+              [class.nav-pill-active]="activeSection() === 'security'"
+              [attr.aria-current]="activeSection() === 'security' ? 'true' : null"
+              (click)="selectSection('security')"
+            >
+              <span class="material-icons text-base" aria-hidden="true">lock</span>
+              Security
+            </button>
+            <button
+              type="button"
+              class="flex flex-none items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-300 transition hover:bg-white/10 hover:text-white lg:w-full lg:rounded-xl lg:px-3"
+              [class.nav-pill-active]="activeSection() === 'sessions'"
+              [attr.aria-current]="activeSection() === 'sessions' ? 'true' : null"
+              (click)="selectSection('sessions')"
+            >
+              <span class="material-icons text-base" aria-hidden="true">devices</span>
+              Sessions
+            </button>
+            <button
+              type="button"
+              class="flex flex-none items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-red-300/90 transition hover:bg-red-500/10 hover:text-red-200 lg:w-full lg:rounded-xl lg:px-3"
+              [class.bg-red-500/15]="activeSection() === 'danger'"
+              [class.text-red-200]="activeSection() === 'danger'"
+              [attr.aria-current]="activeSection() === 'danger' ? 'true' : null"
+              (click)="selectSection('danger')"
+            >
+              <span class="material-icons text-base" aria-hidden="true">warning</span>
+              Danger zone
+            </button>
+          </nav>
+        </aside>
+
+        <div class="min-w-0 space-y-4">
+          <div
+            id="settings-profile"
+            data-section="profile"
+            class="surface-card scroll-mt-28 p-5 sm:p-6"
+          >
+            <app-profile-settings />
+          </div>
+
+          <div
+            id="settings-security"
+            data-section="security"
+            class="surface-card scroll-mt-28 p-5 sm:p-6"
+          >
+            <app-security-settings />
+          </div>
+
+          <div
+            id="settings-sessions"
+            data-section="sessions"
+            class="surface-card scroll-mt-28 p-5 sm:p-6"
+          >
+            <app-sessions-settings />
+          </div>
+
+          <div
+            id="settings-danger"
+            data-section="danger"
+            class="surface-card scroll-mt-28 p-5 ring-red-500/25 sm:p-6"
+          >
+            <app-danger-zone />
+          </div>
+        </div>
+      </div>
+    }
+  }
+</section>

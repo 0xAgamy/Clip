@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -12,10 +13,10 @@ import { RouterLink } from '@angular/router';
 import { toUserMessage } from '@application/common/to-user-message';
 import { GamesFacade } from '@application/games/games.facade';
 import { VideosFacade } from '@application/videos/videos.facade';
-import { VideoVisibility } from '@domain/videos/video-enums';
+import { VideoStatus, VideoVisibility } from '@domain/videos/video-enums';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
 import { ToastService } from '@shared/ui/toast/toast.service';
-import { formatDuration } from '../../video-format';
+import { formatCount, formatDuration, formatRelativeDate } from '../../video-format';
 
 @Component({
   selector: 'app-edit-video-page',
@@ -39,12 +40,24 @@ export class EditVideoPageComponent {
 
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
+  protected readonly gameSearch = signal('');
   protected readonly form = this.formBuilder.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
     description: ['', [Validators.maxLength(5000)]],
     visibility: this.formBuilder.control<VideoVisibility>('public'),
     gameId: this.formBuilder.control<number | null>(null),
   });
+
+  protected readonly filteredGames = computed(() => {
+    const search = this.gameSearch().trim().toLowerCase();
+
+    if (search.length === 0) {
+      return this.games.games();
+    }
+
+    return this.games.games().filter((game) => game.name.toLowerCase().includes(search));
+  });
+  protected readonly selectedVisibility = computed(() => this.form.controls.visibility.value);
 
   constructor() {
     void this.loadGames();
@@ -57,6 +70,43 @@ export class EditVideoPageComponent {
 
   protected duration(seconds: number): string {
     return formatDuration(seconds);
+  }
+
+  protected created(date: Date): string {
+    return formatRelativeDate(date);
+  }
+
+  protected count(value: number): string {
+    return formatCount(value);
+  }
+
+  protected statusLabel(status: VideoStatus): string {
+    switch (status) {
+      case 'pending-upload':
+        return 'Still uploading';
+      case 'processing':
+        return 'Processing';
+      case 'failed':
+        return 'Failed';
+      default:
+        return 'Ready';
+    }
+  }
+
+  protected selectVisibility(visibility: VideoVisibility): void {
+    const control = this.form.controls.visibility;
+    control.setValue(visibility);
+    control.markAsDirty();
+  }
+
+  protected selectGame(gameId: number | null): void {
+    const control = this.form.controls.gameId;
+    control.setValue(gameId);
+    control.markAsDirty();
+  }
+
+  protected onGameSearch(event: Event): void {
+    this.gameSearch.set((event.target as HTMLInputElement).value);
   }
 
   protected async save(): Promise<void> {

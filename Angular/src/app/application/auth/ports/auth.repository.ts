@@ -25,4 +25,6 @@ export abstract class AuthRepository {
   abstract resetPassword(input: ResetPasswordInput): Promise<void>;
 
   abstract deleteAccount(password: string): Promise<void>;
+
+  abstract logoutAll(): Promise<void>;
 }

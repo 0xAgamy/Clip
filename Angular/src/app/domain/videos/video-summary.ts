@@ -11,4 +11,5 @@ export interface VideoSummary {
   readonly createdAt: Date;
   readonly visibility: VideoVisibility;
   readonly ownerDisplayName: string;
+  readonly ownerProfileImageUrl: string | null;
 }

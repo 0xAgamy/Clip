@@ -24,7 +24,7 @@ function comment(authorId: string): VideoComment {
     content: 'Hello!',
     createdAt: new Date('2026-12-01T00:00:00Z'),
     updatedAt: null,
-    author: { userId: authorId, displayName: 'Grace' },
+    author: { userId: authorId, displayName: 'Grace', profileImageUrl: null },
   };
 }
 

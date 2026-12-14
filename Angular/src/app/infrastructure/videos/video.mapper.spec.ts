@@ -27,7 +27,7 @@ const DETAILS_CONTRACT = {
   commentCount: 1,
   createdAt: '2026-01-02T03:04:05Z',
   updatedAt: null,
-  owner: { userId: 'user-1', displayName: 'Ada' },
+  owner: { userId: 'user-1', displayName: 'Ada', profileImageUrl: 'https://cdn/ada.png' },
   game: { id: 4, name: 'Hades II' },
   tags: [{ id: 1, name: 'speedrun' }],
 };
@@ -69,12 +69,14 @@ describe('video mappers', () => {
       createdAt: '2026-05-06T07:08:09Z',
       visibility: 2,
       ownerDisplayName: 'Grace',
+      ownerProfileImageUrl: 'https://cdn/grace.png',
     });
 
     expect(summary.publicId).toBe('pub-1');
     expect(summary.createdAt).toBeInstanceOf(Date);
     expect(summary.createdAt.toISOString()).toBe('2026-05-06T07:08:09.000Z');
     expect(summary.visibility).toBe('private');
+    expect(summary.ownerProfileImageUrl).toBe('https://cdn/grace.png');
     expect(summary.ownerDisplayName).toBe('Grace');
   });
 
@@ -85,7 +87,11 @@ describe('video mappers', () => {
     expect(details.visibility).toBe('private');
     expect(details.description).toBeNull();
     expect(details.updatedAt).toBeNull();
-    expect(details.owner).toEqual({ userId: 'user-1', displayName: 'Ada' });
+    expect(details.owner).toEqual({
+      userId: 'user-1',
+      displayName: 'Ada',
+      profileImageUrl: 'https://cdn/ada.png',
+    });
     expect(details.game).toEqual({ id: 4, name: 'Hades II' });
     expect(details.tags).toEqual([{ id: 1, name: 'speedrun' }]);
     expect(details.createdAt).toBeInstanceOf(Date);
@@ -105,7 +111,7 @@ describe('video mappers', () => {
       content: 'GG!',
       createdAt: '2026-01-02T03:04:05Z',
       updatedAt: '2026-01-03T03:04:05Z',
-      author: { userId: 'user-2', displayName: 'Grace' },
+      author: { userId: 'user-2', displayName: 'Grace', profileImageUrl: 'https://cdn/grace.png' },
     });
 
     expect(comment).toEqual({
@@ -113,7 +119,7 @@ describe('video mappers', () => {
       content: 'GG!',
       createdAt: new Date('2026-01-02T03:04:05.000Z'),
       updatedAt: new Date('2026-01-03T03:04:05.000Z'),
-      author: { userId: 'user-2', displayName: 'Grace' },
+      author: { userId: 'user-2', displayName: 'Grace', profileImageUrl: 'https://cdn/grace.png' },
     });
   });
 
@@ -125,7 +131,7 @@ describe('video mappers', () => {
           content: 'First',
           createdAt: '2026-01-02T03:04:05Z',
           updatedAt: null,
-          author: { userId: 'user-2', displayName: 'Grace' },
+          author: { userId: 'user-2', displayName: 'Grace', profileImageUrl: 'https://cdn/grace.png' },
         },
       ],
       page: 1,

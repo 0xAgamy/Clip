@@ -21,6 +21,19 @@ export class AuthSessionStore {
     this.session.set(session);
   }
 
+  updateUser(patch: Partial<AuthUser>): void {
+    const session = this.session();
+
+    if (session === null) {
+      return;
+    }
+
+    this.session.set({
+      ...session,
+      user: { ...session.user, ...patch },
+    });
+  }
+
   clear(): void {
     this.session.set(null);
   }

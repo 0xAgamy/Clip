@@ -112,6 +112,55 @@ describe('AuthFacade', () => {
 
     expect(storage.read()).toBe('stored-refresh');
   });
+
+  it('patches the session user when a profile update is applied', async () => {
+    repository.login.mockResolvedValue({ tokens, user });
+
+    await facade.login({ email: 'ada@example.com', password: 'secret' });
+    facade.applyProfileUpdate({
+      userId: 'user-1',
+      displayName: 'Grace Hopper',
+      email: 'ada@example.com',
+      bio: 'Compilers',
+      profileImageUrl: 'https://img/avatar.png',
+      createdAt: new Date('2026-01-02T03:04:05Z'),
+      roles: ['ADMIN'],
+    });
+
+    expect(facade.user()).toEqual({
+      ...user,
+      displayName: 'Grace Hopper',
+      profileImageUrl: 'https://img/avatar.png',
+    });
+  });
+
+  it('preserves the profile image URL across a token refresh', async () => {
+    const userWithAvatar: AuthUser = {
+      ...user,
+      profileImageUrl: 'https://img/avatar.png',
+    };
+    repository.login.mockResolvedValue({ tokens, user: userWithAvatar });
+    repository.refreshImpl = () =>
+      Promise.resolve({ ...tokens, accessToken: 'access-2', refreshToken: 'refresh-2' });
+
+    await facade.login({ email: 'ada@example.com', password: 'secret' });
+    await facade.refreshSession();
+
+    expect(facade.user()?.profileImageUrl).toBe('https://img/avatar.png');
+    expect(facade.user()?.displayName).toBe(user.displayName);
+  });
+
+  it('clears the local session on logout-all', async () => {
+    repository.login.mockResolvedValue({ tokens, user });
+    repository.logoutAll.mockResolvedValue(undefined);
+
+    await facade.login({ email: 'ada@example.com', password: 'secret' });
+    await facade.logoutAll();
+
+    expect(repository.logoutAll).toHaveBeenCalledTimes(1);
+    expect(facade.isAuthenticated()).toBe(false);
+    expect(storage.read()).toBeNull();
+  });
 });
 
 class FakeAuthRepository extends AuthRepository {
@@ -123,6 +172,7 @@ class FakeAuthRepository extends AuthRepository {
   forgotPassword = vi.fn<AuthRepository['forgotPassword']>();
   resetPassword = vi.fn<AuthRepository['resetPassword']>();
   deleteAccount = vi.fn<AuthRepository['deleteAccount']>();
+  logoutAll = vi.fn<AuthRepository['logoutAll']>();
   refreshImpl: () => Promise<AuthTokens> = () => Promise.resolve(tokens);
   refresh = vi.fn<AuthRepository['refresh']>(() => this.refreshImpl());
 }
