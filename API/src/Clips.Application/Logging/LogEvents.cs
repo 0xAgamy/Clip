@@ -158,4 +158,17 @@ public static class LogEvents
     public const int CommentDeleted = 5005;
 
     public const int EngagementRejected = 5006;
+
+    // User account settings (6000-6099)
+    public const int ProfileUpdated = 6001;
+
+    public const int AvatarUpdated = 6002;
+
+    public const int AvatarRemoved = 6003;
+
+    public const int PasswordChanged = 6004;
+
+    public const int SessionRevoked = 6005;
+
+    public const int AccountSettingsRejected = 6006;
 }

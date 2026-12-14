@@ -13,6 +13,7 @@ public static class ApplicationServicesExtensions
     {
         services.AddScoped<IVideoService, VideoService>();
         services.AddScoped<IVideoEngagementService, VideoEngagementService>();
+        services.AddScoped<IUserService, UserService>();
         services.AddScoped<IGameService, GameService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IOtpService, OtpService>();
