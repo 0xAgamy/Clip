@@ -1,4 +1,4 @@
-import { VideoSort } from './video-enums';
+import { VideoSort, VideoVisibility } from './video-enums';
 
 export interface VideoQuery {
   readonly page?: number;
@@ -7,4 +7,5 @@ export interface VideoQuery {
   readonly sort?: VideoSort;
   readonly gameId?: number | null;
   readonly tag?: string;
+  readonly visibility?: VideoVisibility;
 }
