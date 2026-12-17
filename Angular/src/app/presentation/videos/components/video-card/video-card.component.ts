@@ -54,7 +54,7 @@ import { formatCount, formatDate, formatDuration, formatRelativeDate } from '../
         </span>
       </div>
 
-      <div class="flex flex-1 flex-col gap-3 p-4">
+      <div class="flex flex-1 flex-col gap-2.5 p-3.5">
         <h2
           class="line-clamp-2 text-sm font-semibold leading-snug text-white transition-colors group-hover:text-indigo-300"
         >
@@ -83,9 +83,18 @@ import { formatCount, formatDate, formatDuration, formatRelativeDate } from '../
         </div>
 
         <div class="flex items-center gap-3 text-xs text-gray-500">
-          <span>{{ views() }} views</span>
-          <span>{{ likes() }} likes</span>
-          <span>{{ comments() }} comments</span>
+          <span class="inline-flex items-center gap-1">
+            <span class="material-icons text-[13px]" aria-hidden="true">visibility</span>
+            {{ views() }}
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <span class="material-icons text-[13px]" aria-hidden="true">favorite_border</span>
+            {{ likes() }}
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <span class="material-icons text-[13px]" aria-hidden="true">chat_bubble_outline</span>
+            {{ comments() }}
+          </span>
         </div>
       </div>
     </a>

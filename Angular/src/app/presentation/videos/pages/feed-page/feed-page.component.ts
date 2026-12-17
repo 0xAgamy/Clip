@@ -20,8 +20,8 @@ import { GameFilterComponent } from '@presentation/videos/components/game-filter
 import { VideoCardComponent } from '@presentation/videos/components/video-card/video-card.component';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 
-const PAGE_SIZE = 12;
-const SKELETON_CARDS = [0, 1, 2, 3, 4, 5];
+const PAGE_SIZE = 16;
+const SKELETON_CARDS = [0, 1, 2, 3, 4, 5, 6, 7];
 const SORT_VALUES: readonly VideoSort[] = ['newest', 'oldest', 'most-viewed', 'most-liked'];
 
 interface FeedUrlState {
@@ -56,6 +56,7 @@ export class FeedPageComponent {
   protected readonly skeletons = SKELETON_CARDS;
   protected readonly results = viewChild<ElementRef<HTMLElement>>('results');
   protected readonly page = signal(1);
+  protected readonly loadMoreFailed = signal(false);
   protected readonly selectedGameId = signal<number | null>(null);
   protected readonly searchTerm = signal('');
   protected readonly sort = signal<VideoSort>('newest');
@@ -71,6 +72,11 @@ export class FeedPageComponent {
   protected readonly hasFilters = computed(
     () => this.searchTerm() !== '' || this.selectedGameId() !== null || this.sort() !== 'newest',
   );
+  protected readonly hasMore = computed(() => {
+    const feed = this.state.feed();
+
+    return feed !== null && feed.items.length < feed.totalCount;
+  });
   protected readonly sortOptions: readonly { value: VideoSort; label: string }[] = [
     { value: 'newest', label: 'Newest' },
     { value: 'oldest', label: 'Oldest' },
@@ -134,13 +140,33 @@ export class FeedPageComponent {
     this.navigate({ search: null, sort: null, gameId: null, page: null });
   }
 
-  protected goToPage(page: number): void {
-    const totalPages = this.state.feed()?.totalPages ?? 1;
-    if (page < 1 || page > totalPages || page === this.page()) {
+  protected async loadMore(): Promise<void> {
+    const feed = this.state.feed();
+
+    if (feed === null || feed.items.length >= feed.totalCount || this.state.feedLoading()) {
       return;
     }
 
-    this.navigate({ page: page === 1 ? null : page }, false);
+    const nextPage = this.page() + 1;
+
+    this.loadMoreFailed.set(false);
+
+    try {
+      await this.videos.loadFeed(
+        {
+          page: nextPage,
+          pageSize: PAGE_SIZE,
+          search: this.searchTerm() || undefined,
+          sort: this.sort(),
+          gameId: this.selectedGameId(),
+        },
+        true,
+      );
+      this.page.set(nextPage);
+    } catch {
+      // The feed error renders inline above the grid with a retry action.
+      this.loadMoreFailed.set(true);
+    }
   }
 
   protected retry(): void {
@@ -179,6 +205,8 @@ export class FeedPageComponent {
   }
 
   private async reload(): Promise<void> {
+    this.loadMoreFailed.set(false);
+
     try {
       await this.videos.loadFeed({
         page: this.page(),
