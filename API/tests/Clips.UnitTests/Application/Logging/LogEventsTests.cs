@@ -15,7 +15,8 @@ public class LogEventsTests
         (3100, 3199),
         (4000, 4099),
         (5000, 5099),
-        (6000, 6099)
+        (6000, 6099),
+        (7000, 7099)
     ];
 
     [Fact]
@@ -43,6 +44,7 @@ public class LogEventsTests
             .Concat(GameEventIds())
             .Concat(EngagementEventIds())
             .Concat(AccountSettingsEventIds())
+            .Concat(FollowEventIds())
             .ToArray();
 
         grouped.Should().BeEquivalentTo(GetEventIds());
@@ -232,6 +234,22 @@ public class LogEventsTests
             LogEvents.PasswordChanged,
             LogEvents.SessionRevoked,
             LogEvents.AccountSettingsRejected
+        ];
+    }
+
+    [Fact]
+    public void FollowEventIds_AreInsideFollowRange()
+    {
+        FollowEventIds().Should().OnlyContain(id => id >= 7000 && id <= 7099);
+    }
+
+    private static int[] FollowEventIds()
+    {
+        return
+        [
+            LogEvents.UserFollowed,
+            LogEvents.UserUnfollowed,
+            LogEvents.FollowRejected
         ];
     }
 

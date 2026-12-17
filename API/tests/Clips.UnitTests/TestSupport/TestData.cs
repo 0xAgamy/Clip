@@ -114,6 +114,19 @@ public static class TestData
         };
     }
 
+    public static Follow Follow(
+        string followerId = "user-1",
+        string followingId = "user-2",
+        DateTime? createdAt = null)
+    {
+        return new Follow
+        {
+            FollowerId = followerId,
+            FollowingId = followingId,
+            CreatedAt = createdAt ?? DefaultCreatedAtUtc
+        };
+    }
+
     public static Comment Comment(
         int id = 1,
         string userId = "user-1",
