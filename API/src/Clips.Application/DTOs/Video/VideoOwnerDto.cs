@@ -7,4 +7,8 @@ public sealed class VideoOwnerDto
     public string DisplayName { get; init; } = string.Empty;
 
     public string? ProfileImageUrl { get; init; }
+
+    public bool FollowedByMe { get; init; }
+
+    public int FollowerCount { get; init; }
 }

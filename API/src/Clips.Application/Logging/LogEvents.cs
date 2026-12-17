@@ -171,4 +171,11 @@ public static class LogEvents
     public const int SessionRevoked = 6005;
 
     public const int AccountSettingsRejected = 6006;
+
+    // User follows (7000-7099)
+    public const int UserFollowed = 7001;
+
+    public const int UserUnfollowed = 7002;
+
+    public const int FollowRejected = 7003;
 }

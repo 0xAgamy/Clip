@@ -72,7 +72,10 @@ namespace Clips.Infrastructure.Migrations
 
                     b.HasIndex("FollowingId");
 
-                    b.ToTable("Follows", (string)null);
+                    b.ToTable("Follows", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Follows_NotSelfFollow", "\"FollowerId\" <> \"FollowingId\"");
+                        });
                 });
 
             modelBuilder.Entity("Clips.Domain.Models.Game", b =>

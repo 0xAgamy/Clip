@@ -267,6 +267,19 @@ public partial class AuthService : IAuthService
             .Where(comment => comment.UserId == userId)
             .ExecuteDeleteAsync(cancellationToken);
 
+        // Both Follow FKs are Restrict, so follow rows in either direction
+        // must be removed before the user row can be deleted.
+        await _context.Set<Follow>()
+            .Where(follow => follow.FollowerId == userId || follow.FollowingId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        // Detach any tracked copies of the deleted rows so the cascade delete
+        // below does not try to null their identifying keys.
+        foreach (var entry in _context.ChangeTracker.Entries<Follow>().ToList())
+        {
+            entry.State = EntityState.Detached;
+        }
+
         var deleteResult = await _userManager.DeleteAsync(user);
         if (!deleteResult.Succeeded)
         {
