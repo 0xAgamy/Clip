@@ -29,6 +29,8 @@ describe('AppShellComponent', () => {
       profileImageUrl: 'https://img/ada.png',
       createdAt: new Date('2026-01-02T03:04:05Z'),
       roles: ['USER'],
+      followerCount: 3,
+      followingCount: 2,
     };
     loadProfile = vi.fn<UsersFacade['loadProfile']>().mockResolvedValue(loadedProfile);
 

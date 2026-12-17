@@ -1,5 +1,8 @@
+import { signal, Signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthFacade } from '@application/auth/auth.facade';
+import { AuthUser } from '@domain/auth/auth-user';
+import { FollowUser } from '@domain/users/user-follow';
 import { UserProfile } from '@domain/users/user-profile';
 import { UserSession } from '@domain/users/user-session';
 import { UserRepository } from './ports/user.repository';
@@ -14,6 +17,20 @@ function profile(overrides: Partial<UserProfile> = {}): UserProfile {
     profileImageUrl: null,
     createdAt: new Date('2026-01-02T03:04:05Z'),
     roles: ['USER'],
+    followerCount: 0,
+    followingCount: 0,
+    ...overrides,
+  };
+}
+
+function followUser(userId: string, overrides: Partial<FollowUser> = {}): FollowUser {
+  return {
+    userId,
+    displayName: `User ${userId}`,
+    bio: null,
+    profileImageUrl: null,
+    followedAt: new Date('2026-01-02T03:04:05Z'),
+    followedByMe: false,
     ...overrides,
   };
 }
@@ -37,6 +54,7 @@ describe('UsersFacade', () => {
   let auth: {
     applyProfileUpdate: ReturnType<typeof vi.fn<AuthFacade['applyProfileUpdate']>>;
     logoutAll: ReturnType<typeof vi.fn<AuthFacade['logoutAll']>>;
+    user: Signal<AuthUser | null>;
   };
 
   beforeEach(() => {
@@ -44,6 +62,13 @@ describe('UsersFacade', () => {
     auth = {
       applyProfileUpdate: vi.fn<AuthFacade['applyProfileUpdate']>(),
       logoutAll: vi.fn<AuthFacade['logoutAll']>().mockResolvedValue(undefined),
+      user: signal<AuthUser | null>({
+        id: 'user-1',
+        displayName: 'Ada',
+        email: 'ada@example.com',
+        roles: ['USER'],
+        profileImageUrl: null,
+      }),
     };
 
     TestBed.configureTestingModule({
@@ -135,6 +160,72 @@ describe('UsersFacade', () => {
     expect(facade.profile()).toBeNull();
   });
 
+  it('patches followedByMe in loaded follower lists after following', async () => {
+    repository.getFollowers.mockResolvedValue({
+      items: [followUser('user-2')],
+      page: 1,
+      pageSize: 20,
+      totalCount: 1,
+      totalPages: 1,
+    });
+    repository.follow.mockResolvedValue({
+      following: true,
+      followerCount: 5,
+      followingCount: 1,
+    });
+
+    await facade.loadFollowers('user-1');
+    const result = await facade.follow('user-2');
+
+    expect(repository.follow).toHaveBeenCalledWith('user-2');
+    expect(result.following).toBe(true);
+    expect(facade.followers()?.items[0].followedByMe).toBe(true);
+  });
+
+  it('removes the row from the own following list after unfollowing', async () => {
+    repository.getFollowing.mockResolvedValue({
+      items: [followUser('user-2', { followedByMe: true })],
+      page: 1,
+      pageSize: 20,
+      totalCount: 1,
+      totalPages: 1,
+    });
+    repository.unfollow.mockResolvedValue({
+      following: false,
+      followerCount: 4,
+      followingCount: 0,
+    });
+
+    await facade.loadFollowing('user-1');
+    await facade.unfollow('user-2');
+
+    expect(facade.following()?.items).toEqual([]);
+    expect(facade.following()?.totalCount).toBe(0);
+  });
+
+  it('appends following pages without duplicating users', async () => {
+    repository.getFollowing
+      .mockResolvedValueOnce({
+        items: [followUser('user-2', { followedByMe: true })],
+        page: 1,
+        pageSize: 20,
+        totalCount: 2,
+        totalPages: 2,
+      })
+      .mockResolvedValueOnce({
+        items: [followUser('user-2', { followedByMe: true }), followUser('user-3')],
+        page: 2,
+        pageSize: 20,
+        totalCount: 2,
+        totalPages: 2,
+      });
+
+    await facade.loadFollowing('user-1');
+    await facade.loadMoreFollowing('user-1');
+
+    expect(facade.following()?.items.map((item) => item.userId)).toEqual(['user-2', 'user-3']);
+  });
+
   it('exposes a profile error message when loading fails', async () => {
     repository.getProfile.mockRejectedValue(new Error('boom'));
 
@@ -153,4 +244,9 @@ class FakeUserRepository extends UserRepository {
   changePassword = vi.fn<UserRepository['changePassword']>();
   getSessions = vi.fn<UserRepository['getSessions']>();
   revokeSession = vi.fn<UserRepository['revokeSession']>();
+  follow = vi.fn<UserRepository['follow']>();
+  unfollow = vi.fn<UserRepository['unfollow']>();
+  getFollowStatus = vi.fn<UserRepository['getFollowStatus']>();
+  getFollowers = vi.fn<UserRepository['getFollowers']>();
+  getFollowing = vi.fn<UserRepository['getFollowing']>();
 }

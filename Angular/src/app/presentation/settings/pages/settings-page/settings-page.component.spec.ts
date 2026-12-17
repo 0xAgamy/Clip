@@ -14,6 +14,8 @@ const loadedProfile: UserProfile = {
   profileImageUrl: 'https://img/ada.png',
   createdAt: new Date('2026-01-02T03:04:05Z'),
   roles: ['USER', 'ADMIN'],
+  followerCount: 4,
+  followingCount: 5,
 };
 
 describe('SettingsPageComponent', () => {
@@ -27,6 +29,12 @@ describe('SettingsPageComponent', () => {
       sessions: signal([]),
       sessionsLoading: signal(false),
       sessionsError: signal<string | null>(null),
+      followers: signal(null),
+      followersLoading: signal(false),
+      followersError: signal<string | null>(null),
+      following: signal(null),
+      followingLoading: signal(false),
+      followingError: signal<string | null>(null),
       loadProfile: vi.fn<UsersFacade['loadProfile']>().mockResolvedValue(loadedProfile),
       loadSessions: vi.fn<UsersFacade['loadSessions']>().mockResolvedValue([]),
       updateProfile: vi.fn<UsersFacade['updateProfile']>(),
@@ -35,10 +43,24 @@ describe('SettingsPageComponent', () => {
       changePassword: vi.fn<UsersFacade['changePassword']>(),
       revokeSession: vi.fn<UsersFacade['revokeSession']>(),
       revokeAllSessions: vi.fn<UsersFacade['revokeAllSessions']>(),
+      loadFollowers: vi.fn<UsersFacade['loadFollowers']>().mockResolvedValue([]),
+      loadFollowing: vi.fn<UsersFacade['loadFollowing']>().mockResolvedValue([]),
+      loadMoreFollowers: vi.fn<UsersFacade['loadMoreFollowers']>(),
+      loadMoreFollowing: vi.fn<UsersFacade['loadMoreFollowing']>(),
+      follow: vi.fn<UsersFacade['follow']>(),
+      unfollow: vi.fn<UsersFacade['unfollow']>(),
     };
 
     const auth = {
       deleteAccount: vi.fn<AuthFacade['deleteAccount']>(),
+      user: signal({
+        id: 'user-1',
+        displayName: 'Ada Lovelace',
+        email: 'ada@example.com',
+        roles: ['USER'] as const,
+        profileImageUrl: null,
+      }),
+      isAuthenticated: signal(true),
     };
 
     await TestBed.configureTestingModule({
@@ -61,6 +83,8 @@ describe('SettingsPageComponent', () => {
     expect(text).toContain('Ada Lovelace');
     expect(text).toContain('ada@example.com');
     expect(text).toContain('Joined');
+    expect(text).toContain('4 followers');
+    expect(text).toContain('5 following');
     expect(text).toContain('ADMIN');
     expect(text).not.toContain('USER');
   });
@@ -74,6 +98,7 @@ describe('SettingsPageComponent', () => {
       'person Profile',
       'lock Security',
       'devices Sessions',
+      'group Following',
       'warning Danger zone',
     ]);
     expect(root.querySelector('#settings-danger')).not.toBeNull();

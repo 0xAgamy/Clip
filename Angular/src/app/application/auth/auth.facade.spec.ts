@@ -125,6 +125,8 @@ describe('AuthFacade', () => {
       profileImageUrl: 'https://img/avatar.png',
       createdAt: new Date('2026-01-02T03:04:05Z'),
       roles: ['ADMIN'],
+      followerCount: 0,
+      followingCount: 0,
     });
 
     expect(facade.user()).toEqual({

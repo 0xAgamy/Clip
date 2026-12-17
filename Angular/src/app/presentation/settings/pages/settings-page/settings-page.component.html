@@ -62,6 +62,14 @@
               <span class="material-icons text-base" aria-hidden="true">calendar_month</span>
               Joined {{ memberSince() }}
             </span>
+            <span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
+              <span class="material-icons text-base" aria-hidden="true">group</span>
+              {{ current.followerCount }} followers
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
+              <span class="material-icons text-base" aria-hidden="true">person_add</span>
+              {{ current.followingCount }} following
+            </span>
             @for (role of roleBadges(); track role) {
               <span class="badge">{{ role }}</span>
             }
@@ -107,6 +115,16 @@
             </button>
             <button
               type="button"
+              class="flex flex-none items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-300 transition hover:bg-white/10 hover:text-white lg:w-full lg:rounded-xl lg:px-3"
+              [class.nav-pill-active]="activeSection() === 'following'"
+              [attr.aria-current]="activeSection() === 'following' ? 'true' : null"
+              (click)="selectSection('following')"
+            >
+              <span class="material-icons text-base" aria-hidden="true">group</span>
+              Following
+            </button>
+            <button
+              type="button"
               class="flex flex-none items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-red-300/90 transition hover:bg-red-500/10 hover:text-red-200 lg:w-full lg:rounded-xl lg:px-3"
               [class.bg-red-500/15]="activeSection() === 'danger'"
               [class.text-red-200]="activeSection() === 'danger'"
@@ -142,6 +160,14 @@
             class="surface-card scroll-mt-28 p-5 sm:p-6"
           >
             <app-sessions-settings />
+          </div>
+
+          <div
+            id="settings-following"
+            data-section="following"
+            class="surface-card scroll-mt-28 p-5 sm:p-6"
+          >
+            <app-follows-settings />
           </div>
 
           <div

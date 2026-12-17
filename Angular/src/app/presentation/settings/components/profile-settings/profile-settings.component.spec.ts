@@ -14,6 +14,8 @@ function profile(): UserProfile {
     profileImageUrl: null,
     createdAt: new Date('2026-01-02T03:04:05Z'),
     roles: ['USER'],
+    followerCount: 0,
+    followingCount: 0,
   };
 }
 

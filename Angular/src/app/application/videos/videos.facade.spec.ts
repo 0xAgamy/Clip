@@ -246,7 +246,13 @@ function details(publicId: string): VideoDetails {
     commentCount: 0,
     createdAt: new Date('2026-12-01T00:00:00Z'),
     updatedAt: null,
-    owner: { userId: 'user-1', displayName: 'Ada', profileImageUrl: null },
+    owner: {
+      userId: 'user-1',
+      displayName: 'Ada',
+      profileImageUrl: null,
+      followedByMe: false,
+      followerCount: 0,
+    },
     game: null,
     tags: [],
   };

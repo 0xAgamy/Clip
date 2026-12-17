@@ -6,6 +6,8 @@ export interface UserProfile {
   readonly profileImageUrl: string | null;
   readonly createdAt: Date;
   readonly roles: readonly string[];
+  readonly followerCount: number;
+  readonly followingCount: number;
 }
 
 export interface UpdateProfileInput {
