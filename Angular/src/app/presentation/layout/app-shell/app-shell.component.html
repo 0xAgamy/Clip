@@ -53,28 +53,6 @@
           >Games</a
         >
       </li>
-      @if (auth.isAuthenticated()) {
-        <li>
-          <a
-            routerLink="/upload"
-            routerLinkActive="nav-pill-active"
-            #uploadLink="routerLinkActive"
-            class="nav-pill block"
-            [attr.aria-current]="uploadLink.isActive ? 'page' : null"
-            >Upload</a
-          >
-        </li>
-        <li>
-          <a
-            routerLink="/manage"
-            routerLinkActive="nav-pill-active"
-            #manageLink="routerLinkActive"
-            class="nav-pill block"
-            [attr.aria-current]="manageLink.isActive ? 'page' : null"
-            >Manage</a
-          >
-        </li>
-      }
       @if (auth.isAdmin()) {
         <li>
           <a
@@ -253,34 +231,6 @@
           </a>
         </li>
         @if (auth.isAuthenticated()) {
-          <li>
-            <a
-              routerLink="/upload"
-              routerLinkActive="nav-pill-active"
-              #mobileUploadLink="routerLinkActive"
-              class="account-menu-item"
-              [attr.aria-current]="mobileUploadLink.isActive ? 'page' : null"
-              (click)="menuOpen.set(false)"
-            >
-              <span class="material-icons text-base text-gray-400" aria-hidden="true">upload</span>
-              Upload
-            </a>
-          </li>
-          <li>
-            <a
-              routerLink="/manage"
-              routerLinkActive="nav-pill-active"
-              #mobileManageLink="routerLinkActive"
-              class="account-menu-item"
-              [attr.aria-current]="mobileManageLink.isActive ? 'page' : null"
-              (click)="menuOpen.set(false)"
-            >
-              <span class="material-icons text-base text-gray-400" aria-hidden="true"
-                >video_library</span
-              >
-              Manage
-            </a>
-          </li>
           <li>
             <a
               routerLink="/settings"

@@ -91,6 +91,23 @@ describe('AppShellComponent', () => {
     });
   });
 
+  it('does not duplicate upload and manage links in the primary nav', async () => {
+    const fixture = await createShell(signedInUser);
+
+    const pills = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.nav-pill'),
+    ).map((link) => link.textContent?.trim());
+
+    expect(pills).toEqual(['Browse', 'Games', 'About']);
+
+    accountButton(fixture).click();
+    fixture.detectChanges();
+
+    const menuText = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(menuText).toContain('Manage clips');
+    expect(menuText).toContain('Upload a clip');
+  });
+
   it('signs out from the account menu', async () => {
     const fixture = await createShell(signedInUser);
 
