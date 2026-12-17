@@ -396,6 +396,28 @@ Email is shown read-only in settings and cannot be changed yet. Avatar URLs are
 presigned and expire, so they are returned fresh by profile responses rather than
 embedded in access tokens.
 
+### Follows
+
+Follow relationships address the target user by id (`{userId}` is the other
+user's id, taken from video/comment owner payloads). Follow/unfollow require a
+Bearer token and are idempotent; the read endpoints are public, with
+`followedByMe` computed against the caller when a token is present. Counts in
+follow/status responses describe the target user. Following yourself is
+rejected (`400`), and a missing target returns `404`.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `POST` | `/api/users/{userId}/follow` | Follow a user (idempotent; `400` when following yourself) |
+| `DELETE` | `/api/users/{userId}/follow` | Unfollow a user (idempotent) |
+| `GET` | `/api/users/{userId}/follow` | Follow status + target's follower/following counts |
+| `GET` | `/api/users/{userId}/followers?page&pageSize` | Paginated followers, newest first |
+| `GET` | `/api/users/{userId}/following?page&pageSize` | Paginated following list, newest first |
+
+Video detail payloads embed the owner's `followedByMe` and `followerCount`, and
+the current-profile payload includes `followerCount`/`followingCount` for the
+signed-in user. Deleting an account also removes its follow relationships in
+both directions.
+
 ### Videos
 
 | Method | Route | Authentication | Description |

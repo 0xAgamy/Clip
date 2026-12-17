@@ -1,11 +1,17 @@
 # Plan: Follow a User (`addfollow` branch)
 
-> Status: **plan only — not implemented yet.** Branch `addfollow` created from
-> current `main` (`0a0c6bd`, which includes the merged user-settings work).
-> All other branches were deleted locally and on the remote before this branch
-> was created; only `main` and `addfollow` remain.
+> Status: **implemented on this branch (uncommitted — awaiting owner review).**
+> Branch `addfollow` created from current `main` (`0a0c6bd`, which includes the
+> merged user-settings work). All other branches were deleted locally and on
+> the remote before this branch was created; only `main` and `addfollow` remain.
 >
-> Implementation should not start until the open questions in §10 are answered.
+> Owner decisions applied: notifications deferred to a future feature (§1,
+> §10.5); the remaining §10 questions were taken at the proposed defaults —
+> no public profile page in this branch, public list reads with auth-only
+> writes, banned users ignored (unenforced today), and the self-follow CHECK
+> migration included. One semantics clarification vs §3: `FollowResultDto` /
+> `FollowStatusDto` counts describe the **target** user (their follower and
+> following counts), keeping result and status shapes consistent.
 
 ## 1. Decisions proposed for the MVP
 
