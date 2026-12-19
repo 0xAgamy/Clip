@@ -280,6 +280,18 @@ public partial class AuthService : IAuthService
             entry.State = EntityState.Detached;
         }
 
+        // Notifications use Restrict FKs on both recipient and actor, so rows
+        // in either direction must go before the user row can be deleted.
+        await _context.Set<Notification>()
+            .Where(notification =>
+                notification.UserId == userId || notification.ActorUserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        foreach (var entry in _context.ChangeTracker.Entries<Notification>().ToList())
+        {
+            entry.State = EntityState.Detached;
+        }
+
         var deleteResult = await _userManager.DeleteAsync(user);
         if (!deleteResult.Succeeded)
         {

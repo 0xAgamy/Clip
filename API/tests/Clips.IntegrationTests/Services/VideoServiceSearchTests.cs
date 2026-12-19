@@ -112,6 +112,7 @@ public sealed class VideoServiceSearchTests : IntegrationTest
         return new VideoService(
             context,
             storage,
+            Substitute.For<Clips.Application.Interfaces.INotificationService>(),
             NullLogger<VideoService>.Instance,
             Options.Create(new VideoSettings()));
     }

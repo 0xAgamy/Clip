@@ -1078,6 +1078,7 @@ public class VideoServiceTests
             TestDbContextFactory factory,
             ApplicationDbContext context,
             IFileStorageService storage,
+            Clips.Application.Interfaces.INotificationService notifications,
             TestLogger<VideoService> logger,
             VideoSettings settings,
             VideoService service)
@@ -1085,6 +1086,7 @@ public class VideoServiceTests
             _factory = factory;
             Context = context;
             Storage = storage;
+            Notifications = notifications;
             Logger = logger;
             Settings = settings;
             Service = service;
@@ -1093,6 +1095,8 @@ public class VideoServiceTests
         public ApplicationDbContext Context { get; }
 
         public IFileStorageService Storage { get; }
+
+        public Clips.Application.Interfaces.INotificationService Notifications { get; }
 
         public TestLogger<VideoService> Logger { get; }
 
@@ -1142,9 +1146,11 @@ public class VideoServiceTests
                 });
 
             var logger = new TestLogger<VideoService>();
+            var notifications = Substitute.For<Clips.Application.Interfaces.INotificationService>();
             var service = new VideoService(
                 context,
                 storage,
+                notifications,
                 logger,
                 Options.Create(settings));
 
@@ -1152,6 +1158,7 @@ public class VideoServiceTests
                 factory,
                 context,
                 storage,
+                notifications,
                 logger,
                 settings,
                 service);

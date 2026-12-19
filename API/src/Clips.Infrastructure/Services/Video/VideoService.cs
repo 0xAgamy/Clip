@@ -18,17 +18,20 @@ namespace Clips.Infrastructure.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly IFileStorageService _storage;
+        private readonly INotificationService _notifications;
         private readonly ILogger<VideoService> _logger;
         private readonly VideoSettings _settings;
 
         public VideoService(
             ApplicationDbContext context,
             IFileStorageService storage,
+            INotificationService notifications,
             ILogger<VideoService> logger,
             IOptions<VideoSettings> videoSettings)
         {
             _context = context;
             _storage = storage;
+            _notifications = notifications;
             _logger = logger;
             _settings = videoSettings.Value;
         }
@@ -613,6 +616,16 @@ namespace Clips.Infrastructure.Services
 
             LogUploadCompleted(_logger, publicId, userId);
 
+            if (video.Visibility == VideoVisibility.Public)
+            {
+                await _notifications.NotifyVideoPublishedAsync(
+                    video.Id,
+                    video.PublicId,
+                    video.UserId,
+                    video.Title,
+                    cancellationToken);
+            }
+
             return ApiResponseGeneric<VideoDetailsDto>.Ok(
                 await BuildDetailsAsync(video, userId, cancellationToken),
                 "Video upload completed.");
@@ -717,6 +730,8 @@ namespace Clips.Infrastructure.Services
                     ApiErrorType.NotFound);
             }
 
+            var previousVisibility = video.Visibility;
+
             video.Title = title;
             video.Description = description;
             video.Visibility = model.Visibility;
@@ -726,6 +741,18 @@ namespace Clips.Infrastructure.Services
             await _context.SaveChangesAsync(cancellationToken);
 
             LogVideoUpdated(_logger, publicId, userId);
+
+            if (previousVisibility == VideoVisibility.Private &&
+                model.Visibility == VideoVisibility.Public &&
+                video.Status == VideoStatus.Ready)
+            {
+                await _notifications.NotifyVideoPublishedAsync(
+                    video.Id,
+                    video.PublicId,
+                    video.UserId,
+                    video.Title,
+                    cancellationToken);
+            }
 
             return ApiResponseGeneric<VideoDetailsDto>.Ok(
                 await BuildDetailsAsync(video, userId, cancellationToken),
