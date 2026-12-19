@@ -28,6 +28,7 @@ try
     await app.SeedRolesAsync();
     await app.SeedAdminAsync();
     await app.SeedGamesAsync();
+    await app.EnsureBucketCorsAsync();
     app.UseApiPipeline();
 
     app.Run();

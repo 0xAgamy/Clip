@@ -2,6 +2,7 @@ using Clips.Application.DTOs.Storage;
 using Clips.Application.DTOs.Video;
 using Clips.Application.Interfaces;
 using Clips.Application.Logging;
+using Clips.Application.models;
 using Clips.Application.Settings;
 using Clips.Domain.Enums;
 using Clips.Domain.Models;
@@ -962,6 +963,115 @@ public class VideoServiceTests
         await harness.Notifications.DidNotReceiveWithAnyArgs().NotifyVideoPublishedAsync(
             default,
             default,
+            default!,
+            default!,
+            default);
+    }
+
+    [Fact]
+    public async Task ReplaceThumbnailAsync_OwnerReplacesThumbnail_UpdatesKeyAndDeletesOldObject()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Add(
+            TestData.Video(
+                id: 1,
+                publicId: VideoPublicId,
+                storageKey: "videos/1/original.mp4",
+                thumbnailKey: "thumbnails/old.jpg"));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        harness.Storage
+            .UploadAsync(
+                Arg.Any<Stream>(),
+                "new-thumb.png",
+                "image/png",
+                "thumbnails",
+                Arg.Any<CancellationToken>())
+            .Returns("thumbnails/new-key.png");
+
+        var result = await harness.Service.ReplaceThumbnailAsync(
+            UserId,
+            VideoPublicId,
+            new MemoryStream(new byte[10]),
+            "new-thumb.png",
+            "image/png",
+            10,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue(result.Message);
+        result.Data!.ThumbnailUrl.Should().Be($"{PresignedUrlPrefix}thumbnails/new-key.png");
+
+        var video = await harness.Context.Set<Video>()
+            .AsNoTracking()
+            .SingleAsync(TestContext.Current.CancellationToken);
+        video.ThumbnailKey.Should().Be("thumbnails/new-key.png");
+
+        await harness.Storage.Received(1).DeleteAsync(
+            "thumbnails/old.jpg",
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ReplaceThumbnailAsync_NonOwner_ReturnsNotFoundWithoutUploading()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Add(
+            TestData.Video(
+                id: 1,
+                publicId: VideoPublicId,
+                storageKey: "videos/1/original.mp4",
+                thumbnailKey: "thumbnails/old.jpg"));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var result = await harness.Service.ReplaceThumbnailAsync(
+            OtherUserId,
+            VideoPublicId,
+            new MemoryStream(new byte[10]),
+            "new-thumb.png",
+            "image/png",
+            10,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.ErrorType.Should().Be(ApiErrorType.NotFound);
+        await harness.Storage.DidNotReceiveWithAnyArgs().UploadAsync(
+            default!,
+            default!,
+            default!,
+            default!,
+            default);
+    }
+
+    [Theory]
+    [InlineData("new-thumb.gif", "image/gif", 10)]
+    [InlineData("new-thumb.png", "image/png", 5_242_881)]
+    public async Task ReplaceThumbnailAsync_InvalidFile_ReturnsValidationWithoutUploading(
+        string fileName,
+        string contentType,
+        long fileSize)
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Add(
+            TestData.Video(
+                id: 1,
+                publicId: VideoPublicId,
+                storageKey: "videos/1/original.mp4",
+                thumbnailKey: "thumbnails/old.jpg"));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var result = await harness.Service.ReplaceThumbnailAsync(
+            UserId,
+            VideoPublicId,
+            new MemoryStream(new byte[10]),
+            fileName,
+            contentType,
+            fileSize,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.ErrorType.Should().Be(ApiErrorType.Validation);
+        await harness.Storage.DidNotReceiveWithAnyArgs().UploadAsync(
+            default!,
+            default!,
             default!,
             default!,
             default);

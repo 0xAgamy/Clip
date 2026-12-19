@@ -208,6 +208,27 @@ describe('VideosFacade', () => {
     expect(facade.feed()?.items[0].commentCount).toBe(1);
   });
 
+  it('replaces the thumbnail in the detail and synced summaries', async () => {
+    const file = new File([], 'new-thumb.jpg', { type: 'image/jpeg' });
+    repository.getFeed.mockResolvedValue(page([summary('a'), summary('b')], 2));
+    repository.getById.mockResolvedValue(details('a'));
+    repository.replaceThumbnail.mockResolvedValue({
+      ...details('a'),
+      thumbnailUrl: 'https://cdn.test/new-thumb.jpg',
+    });
+
+    await facade.loadFeed();
+    await facade.loadDetail('a');
+    await facade.replaceThumbnail('a', file);
+
+    expect(repository.replaceThumbnail).toHaveBeenCalledWith('a', file);
+    expect(facade.detail()?.thumbnailUrl).toBe('https://cdn.test/new-thumb.jpg');
+    expect(facade.feed()?.items.map((item) => item.thumbnailUrl)).toEqual([
+      'https://cdn.test/new-thumb.jpg',
+      'https://cdn.test/b.jpg',
+    ]);
+  });
+
   it('deletes a comment and decrements the comment count', async () => {
     repository.getById.mockResolvedValue({ ...details('a'), commentCount: 1 });
     repository.getComments.mockResolvedValue(commentPage([comment(5)], 1, 1, 20));
@@ -322,6 +343,7 @@ class FakeVideoRepository extends VideoRepository {
   createUpload = vi.fn<VideoRepository['createUpload']>();
   completeUpload = vi.fn<VideoRepository['completeUpload']>();
   update = vi.fn<VideoRepository['update']>();
+  replaceThumbnail = vi.fn<VideoRepository['replaceThumbnail']>();
   delete = vi.fn<VideoRepository['delete']>();
   like = vi.fn<VideoRepository['like']>();
   unlike = vi.fn<VideoRepository['unlike']>();

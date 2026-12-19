@@ -191,6 +191,46 @@ public class VideoController : ControllerBase
         return result.ToActionResult();
     }
 
+    [HttpPut("{publicId:guid}/thumbnail")]
+    [Authorize]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<VideoDetailsDto>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ReplaceThumbnail(
+        Guid publicId,
+        IFormFile? thumbnail,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return MissingUserId();
+        }
+
+        if (thumbnail is null || thumbnail.Length == 0)
+        {
+            return ApiResponse
+                .Fail("A thumbnail image is required.", ApiErrorType.Validation)
+                .ToActionResult();
+        }
+
+        await using var stream = thumbnail.OpenReadStream();
+
+        var result = await _videoService.ReplaceThumbnailAsync(
+            userId,
+            publicId,
+            stream,
+            thumbnail.FileName,
+            thumbnail.ContentType,
+            thumbnail.Length,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
     [HttpDelete("{publicId:guid}")]
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]

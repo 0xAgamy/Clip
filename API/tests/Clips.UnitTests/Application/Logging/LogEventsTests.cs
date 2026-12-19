@@ -178,7 +178,8 @@ public class LogEventsTests
             LogEvents.VideoOperationRejected,
             LogEvents.VideoUploadFilesMissing,
             LogEvents.VideoUploadSizeInvalid,
-            LogEvents.VideoStorageCleanupFailed
+            LogEvents.VideoStorageCleanupFailed,
+            LogEvents.VideoThumbnailUpdated
         ];
     }
 

@@ -122,6 +122,8 @@ public static class LogEvents
 
     public const int VideoStorageCleanupFailed = 3012;
 
+    public const int VideoThumbnailUpdated = 3013;
+
 
     // Storage (3100-3199)
     public const int PresignedPostCreated = 3101;
