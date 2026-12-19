@@ -27,6 +27,7 @@ export class AuthFacade {
   private refreshPromise?: Promise<boolean>;
 
   readonly user = this.store.user;
+  readonly accessToken = this.store.accessToken;
   readonly isAuthenticated = this.store.isAuthenticated;
   readonly isAdmin = this.store.isAdmin;
 

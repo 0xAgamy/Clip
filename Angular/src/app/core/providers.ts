@@ -7,6 +7,8 @@ import { AuthTokenStorage } from '@application/auth/ports/auth-token-storage';
 import { DeviceIdentity } from '@application/auth/ports/device-identity';
 import { AuthFacade } from '@application/auth/auth.facade';
 import { GameRepository } from '@application/games/ports/game.repository';
+import { NotificationHub } from '@application/notifications/ports/notification-hub';
+import { NotificationRepository } from '@application/notifications/ports/notification.repository';
 import { UserRepository } from '@application/users/ports/user.repository';
 import { MediaUploader } from '@application/videos/ports/media-uploader';
 import { VideoRepository } from '@application/videos/ports/video.repository';
@@ -15,6 +17,8 @@ import { HttpAuthRepository } from '@infrastructure/auth/http-auth.repository';
 import { JwtAccessTokenParser } from '@infrastructure/auth/jwt-access-token.parser';
 import { LocalAuthTokenStorage } from '@infrastructure/auth/local-auth-token.storage';
 import { HttpGameRepository } from '@infrastructure/games/http-game.repository';
+import { HttpNotificationRepository } from '@infrastructure/notifications/http-notification.repository';
+import { SignalRNotificationHub } from '@infrastructure/notifications/signalr-notification-hub.service';
 import { HttpUserRepository } from '@infrastructure/users/http-user.repository';
 import { HttpVideoRepository } from '@infrastructure/videos/http-video.repository';
 import { S3MediaUploader } from '@infrastructure/videos/s3-media-uploader';
@@ -31,6 +35,8 @@ export const appProviders: (Provider | EnvironmentProviders)[] = [
   { provide: GameRepository, useClass: HttpGameRepository },
   { provide: VideoRepository, useClass: HttpVideoRepository },
   { provide: UserRepository, useClass: HttpUserRepository },
+  { provide: NotificationRepository, useClass: HttpNotificationRepository },
+  { provide: NotificationHub, useClass: SignalRNotificationHub },
   { provide: MediaUploader, useClass: S3MediaUploader },
   provideHttpClient(withInterceptors([authInterceptor, refreshTokenInterceptor])),
   provideAppInitializer(() => inject(AuthFacade).restoreSession()),
