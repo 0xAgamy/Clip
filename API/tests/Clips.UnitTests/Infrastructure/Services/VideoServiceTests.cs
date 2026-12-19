@@ -663,6 +663,62 @@ public class VideoServiceTests
     }
 
     [Fact]
+    public async Task CompleteUploadAsync_PublicVideo_NotifiesOnce()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Add(CreatePendingVideo());
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        ConfigureMatchingMetadata(harness);
+
+        var first = await harness.Service.CompleteUploadAsync(
+            UserId,
+            VideoPublicId,
+            TestContext.Current.CancellationToken);
+        var second = await harness.Service.CompleteUploadAsync(
+            UserId,
+            VideoPublicId,
+            TestContext.Current.CancellationToken);
+
+        first.Success.Should().BeTrue();
+        second.Success.Should().BeTrue();
+        await harness.Notifications.Received(1).NotifyVideoPublishedAsync(
+            1,
+            VideoPublicId,
+            UserId,
+            "Test Video",
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CompleteUploadAsync_PrivateVideo_DoesNotNotify()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Add(
+            TestData.Video(
+                id: 1,
+                publicId: VideoPublicId,
+                storageKey: "videos/1/original.mp4",
+                thumbnailKey: "videos/1/thumbnail.jpg",
+                status: VideoStatus.PendingUpload,
+                visibility: VideoVisibility.Private));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        ConfigureMatchingMetadata(harness);
+
+        var result = await harness.Service.CompleteUploadAsync(
+            UserId,
+            VideoPublicId,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue();
+        await harness.Notifications.DidNotReceiveWithAnyArgs().NotifyVideoPublishedAsync(
+            default,
+            default,
+            default!,
+            default!,
+            default);
+    }
+
+    [Fact]
     public async Task CompleteUploadAsync_MissingObject_ReturnsConflictAndLogsWarning()
     {
         await using var harness = await TestHarness.CreateAsync();
@@ -841,6 +897,74 @@ public class VideoServiceTests
         entry.Level.Should().Be(LogLevel.Information);
         entry.State["PublicId"].Should().Be(VideoPublicId);
         entry.State["UserId"].Should().Be(UserId);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_PrivateToPublicReadyVideo_Notifies()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Add(
+            TestData.Video(
+                id: 1,
+                publicId: VideoPublicId,
+                storageKey: "videos/1/original.mp4",
+                thumbnailKey: "videos/1/thumbnail.jpg",
+                visibility: VideoVisibility.Private));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var result = await harness.Service.UpdateAsync(
+            UserId,
+            VideoPublicId,
+            new UpdateVideoDto
+            {
+                Title = "Now Public",
+                Description = "desc",
+                Visibility = VideoVisibility.Public,
+                GameId = null
+            },
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue();
+        await harness.Notifications.Received(1).NotifyVideoPublishedAsync(
+            1,
+            VideoPublicId,
+            UserId,
+            "Now Public",
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_PublicToPrivate_DoesNotNotify()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Add(
+            TestData.Video(
+                id: 1,
+                publicId: VideoPublicId,
+                storageKey: "videos/1/original.mp4",
+                thumbnailKey: "videos/1/thumbnail.jpg",
+                visibility: VideoVisibility.Public));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var result = await harness.Service.UpdateAsync(
+            UserId,
+            VideoPublicId,
+            new UpdateVideoDto
+            {
+                Title = "Going Private",
+                Description = "desc",
+                Visibility = VideoVisibility.Private,
+                GameId = null
+            },
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue();
+        await harness.Notifications.DidNotReceiveWithAnyArgs().NotifyVideoPublishedAsync(
+            default,
+            default,
+            default!,
+            default!,
+            default);
     }
 
     [Fact]

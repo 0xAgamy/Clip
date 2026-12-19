@@ -485,6 +485,33 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task DeleteAccountAsync_WithNotifications_DeletesUserAndNotificationRows()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Users.Add(
+            TestData.User(
+                id: "user-2",
+                email: "other@example.com",
+                displayName: "Other User"));
+        harness.Context.Set<Notification>().AddRange(
+            TestData.Notification(userId: UserId, actorUserId: "user-2", videoId: null),
+            TestData.Notification(userId: "user-2", actorUserId: UserId, videoId: null));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var result = await harness.Service.DeleteAccountAsync(
+            UserId,
+            new DeleteAccountRequestDto { Password = Password },
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue(result.Message);
+        (await harness.UserManager.FindByIdAsync(UserId)).Should().BeNull();
+
+        await using var verifyContext = harness.CreateContext();
+        (await verifyContext.Set<Notification>().CountAsync(
+            TestContext.Current.CancellationToken)).Should().Be(0);
+    }
+
+    [Fact]
     public async Task DeleteAccountAsync_AvatarCleanupFails_StillDeletesAndLogsWarning()
     {
         await using var harness = await TestHarness.CreateAsync(
