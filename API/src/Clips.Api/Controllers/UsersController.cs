@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Clips.Api.Extensions;
+using Clips.Application.DTOs.Common;
 using Clips.Application.DTOs.Users;
 using Clips.Application.Interfaces;
 using Clips.Application.models;
@@ -16,10 +17,14 @@ public class UsersController : ControllerBase
     private const string DeviceIdClaim = "device_id";
 
     private readonly IUserService _userService;
+    private readonly INotificationService _notificationService;
 
-    public UsersController(IUserService userService)
+    public UsersController(
+        IUserService userService,
+        INotificationService notificationService)
     {
         _userService = userService;
+        _notificationService = notificationService;
     }
 
     [HttpGet]
@@ -178,6 +183,88 @@ public class UsersController : ControllerBase
         var result = await _userService.RevokeSessionAsync(
             userId,
             deviceId,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpGet("notifications")]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<PagedResult<NotificationDto>>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetNotifications(
+        [FromQuery] NotificationQuery query,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return MissingUserId();
+        }
+
+        var result = await _notificationService.GetMineAsync(
+            userId,
+            query,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpGet("notifications/unread-count")]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<UnreadCountDto>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetUnreadCount(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return MissingUserId();
+        }
+
+        var result = await _notificationService.GetUnreadCountAsync(
+            userId,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpPost("notifications/read-all")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> MarkAllNotificationsRead(
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return MissingUserId();
+        }
+
+        var result = await _notificationService.MarkAllReadAsync(
+            userId,
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpPost("notifications/{id:int}/read")]
+    [ProducesResponseType(
+        typeof(ApiResponseGeneric<NotificationDto>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> MarkNotificationRead(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return MissingUserId();
+        }
+
+        var result = await _notificationService.MarkReadAsync(
+            userId,
+            id,
             cancellationToken);
 
         return result.ToActionResult();

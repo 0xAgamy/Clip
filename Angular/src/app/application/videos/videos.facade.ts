@@ -177,6 +177,20 @@ export class VideosFacade {
     return detail;
   }
 
+  async replaceThumbnail(publicId: string, file: File): Promise<VideoDetails> {
+    const result = await this.repository.replaceThumbnail(publicId, file);
+
+    const detail = this.detailState();
+    if (detail !== null && detail.publicId === publicId) {
+      this.detailState.set(result);
+    }
+
+    this.feedState.set(withThumbnailUrl(this.feedState(), publicId, result.thumbnailUrl));
+    this.mineState.set(withThumbnailUrl(this.mineState(), publicId, result.thumbnailUrl));
+
+    return result;
+  }
+
   async deleteVideo(publicId: string): Promise<void> {
     await this.repository.delete(publicId);
     this.removeFromFeed(publicId);
@@ -388,6 +402,23 @@ function withEngagementCounts(
             ...(counts.commentCount === undefined ? {} : { commentCount: counts.commentCount }),
           }
         : video,
+    ),
+  };
+}
+
+function withThumbnailUrl(
+  page: PagedResult<VideoSummary> | null,
+  publicId: string,
+  thumbnailUrl: string,
+): PagedResult<VideoSummary> | null {
+  if (page === null || !page.items.some((video) => video.publicId === publicId)) {
+    return page;
+  }
+
+  return {
+    ...page,
+    items: page.items.map((video) =>
+      video.publicId === publicId ? { ...video, thumbnailUrl } : video,
     ),
   };
 }

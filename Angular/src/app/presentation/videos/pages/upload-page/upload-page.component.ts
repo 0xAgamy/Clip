@@ -23,6 +23,7 @@ import {
 import { VideoVisibility } from '@domain/videos/video-enums';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
 import { ToastService } from '@shared/ui/toast/toast.service';
+import { captureThumbnailFile } from '../../video-thumbnail-capture';
 
 type UploadPhase = 'selecting' | 'ready' | 'uploading' | 'failed';
 
@@ -134,16 +135,22 @@ export class UploadPageComponent {
     }
   }
 
-  protected async captureThumbnail(): Promise<void> {
+  protected async captureThumbnail(useCurrentFrame = false): Promise<void> {
     const element = this.videoPlayer()?.nativeElement;
     if (!element || !element.videoWidth) {
       return;
     }
 
     try {
-      const file = await captureThumbnailFile(element);
+      // Automatic capture (on load) seeks to a representative frame;
+      // the manual button captures the frame currently on screen.
+      const file = await captureThumbnailFile(element, useCurrentFrame ? undefined : 0.3);
+
       if (file) {
         this.setThumbnailFile(file);
+        this.formError.set(null);
+      } else {
+        this.formError.set('Could not capture a thumbnail. Choose an image instead.');
       }
     } catch {
       this.formError.set('Could not capture a thumbnail. Choose an image instead.');
@@ -292,42 +299,3 @@ function readFile(event: Event): File | null {
   return file;
 }
 
-async function captureThumbnailFile(video: HTMLVideoElement): Promise<File | null> {
-  if (!video.duration) {
-    return null;
-  }
-
-  // 30% into the video usually lands on a representative frame.
-  await seekTo(video, video.duration * 0.3);
-
-  const maxWidth = 640;
-  const scale = Math.min(1, maxWidth / video.videoWidth);
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(video.videoWidth * scale);
-  canvas.height = Math.round(video.videoHeight * scale);
-
-  const context = canvas.getContext('2d');
-  if (!context) {
-    return null;
-  }
-
-  context.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/jpeg', 0.85),
-  );
-
-  return blob ? new File([blob], 'thumbnail.jpg', { type: 'image/jpeg' }) : null;
-}
-
-function seekTo(video: HTMLVideoElement, seconds: number): Promise<void> {
-  return new Promise((resolve) => {
-    const onSeeked = (): void => {
-      video.removeEventListener('seeked', onSeeked);
-      resolve();
-    };
-
-    video.addEventListener('seeked', onSeeked);
-    video.currentTime = seconds;
-  });
-}

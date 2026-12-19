@@ -16,7 +16,8 @@ public class LogEventsTests
         (4000, 4099),
         (5000, 5099),
         (6000, 6099),
-        (7000, 7099)
+        (7000, 7099),
+        (8000, 8099)
     ];
 
     [Fact]
@@ -45,6 +46,7 @@ public class LogEventsTests
             .Concat(EngagementEventIds())
             .Concat(AccountSettingsEventIds())
             .Concat(FollowEventIds())
+            .Concat(NotificationEventIds())
             .ToArray();
 
         grouped.Should().BeEquivalentTo(GetEventIds());
@@ -176,7 +178,8 @@ public class LogEventsTests
             LogEvents.VideoOperationRejected,
             LogEvents.VideoUploadFilesMissing,
             LogEvents.VideoUploadSizeInvalid,
-            LogEvents.VideoStorageCleanupFailed
+            LogEvents.VideoStorageCleanupFailed,
+            LogEvents.VideoThumbnailUpdated
         ];
     }
 
@@ -250,6 +253,22 @@ public class LogEventsTests
             LogEvents.UserFollowed,
             LogEvents.UserUnfollowed,
             LogEvents.FollowRejected
+        ];
+    }
+
+    [Fact]
+    public void NotificationEventIds_AreInsideNotificationRange()
+    {
+        NotificationEventIds().Should().OnlyContain(id => id >= 8000 && id <= 8099);
+    }
+
+    private static int[] NotificationEventIds()
+    {
+        return
+        [
+            LogEvents.NotificationCreated,
+            LogEvents.NotificationPushFailed,
+            LogEvents.NotificationRead
         ];
     }
 

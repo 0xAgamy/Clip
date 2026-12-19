@@ -51,9 +51,11 @@ type EditForm = FormGroup<{
 describe('EditVideoPageComponent', () => {
   let fixture: ComponentFixture<EditVideoPageComponent>;
   let updateVideo: ReturnType<typeof vi.fn<VideosFacade['updateVideo']>>;
+  let replaceThumbnail: ReturnType<typeof vi.fn<VideosFacade['replaceThumbnail']>>;
 
   beforeEach(async () => {
     updateVideo = vi.fn<VideosFacade['updateVideo']>().mockResolvedValue(detail);
+    replaceThumbnail = vi.fn<VideosFacade['replaceThumbnail']>().mockResolvedValue(detail);
 
     const videos = {
       detail: signal<VideoDetails | null>(detail),
@@ -61,6 +63,7 @@ describe('EditVideoPageComponent', () => {
       detailError: signal<string | null>(null),
       loadDetail: vi.fn<VideosFacade['loadDetail']>().mockResolvedValue(undefined),
       updateVideo,
+      replaceThumbnail,
     };
 
     const catalog = {
@@ -149,5 +152,29 @@ describe('EditVideoPageComponent', () => {
       visibility: 'private',
       gameId: 2,
     });
+  });
+
+  it('renders thumbnail replace and capture controls', () => {
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(text).toContain('Thumbnail');
+    expect(text).toContain('Replace image');
+    expect(text).toContain('Capture frame');
+  });
+
+  it('uploads a chosen thumbnail image', async () => {
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'input[type="file"]',
+    )!;
+    const file = new File(['jpeg-bytes'], 'poster.jpg', { type: 'image/jpeg' });
+
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: { item: (index: number) => (index === 0 ? file : null), length: 1 },
+    });
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(replaceThumbnail).toHaveBeenCalledWith('video-1', file);
   });
 });

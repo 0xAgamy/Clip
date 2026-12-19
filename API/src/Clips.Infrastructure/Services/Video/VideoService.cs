@@ -18,17 +18,20 @@ namespace Clips.Infrastructure.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly IFileStorageService _storage;
+        private readonly INotificationService _notifications;
         private readonly ILogger<VideoService> _logger;
         private readonly VideoSettings _settings;
 
         public VideoService(
             ApplicationDbContext context,
             IFileStorageService storage,
+            INotificationService notifications,
             ILogger<VideoService> logger,
             IOptions<VideoSettings> videoSettings)
         {
             _context = context;
             _storage = storage;
+            _notifications = notifications;
             _logger = logger;
             _settings = videoSettings.Value;
         }
@@ -613,6 +616,16 @@ namespace Clips.Infrastructure.Services
 
             LogUploadCompleted(_logger, publicId, userId);
 
+            if (video.Visibility == VideoVisibility.Public)
+            {
+                await _notifications.NotifyVideoPublishedAsync(
+                    video.Id,
+                    video.PublicId,
+                    video.UserId,
+                    video.Title,
+                    cancellationToken);
+            }
+
             return ApiResponseGeneric<VideoDetailsDto>.Ok(
                 await BuildDetailsAsync(video, userId, cancellationToken),
                 "Video upload completed.");
@@ -717,6 +730,8 @@ namespace Clips.Infrastructure.Services
                     ApiErrorType.NotFound);
             }
 
+            var previousVisibility = video.Visibility;
+
             video.Title = title;
             video.Description = description;
             video.Visibility = model.Visibility;
@@ -727,9 +742,132 @@ namespace Clips.Infrastructure.Services
 
             LogVideoUpdated(_logger, publicId, userId);
 
+            if (previousVisibility == VideoVisibility.Private &&
+                model.Visibility == VideoVisibility.Public &&
+                video.Status == VideoStatus.Ready)
+            {
+                await _notifications.NotifyVideoPublishedAsync(
+                    video.Id,
+                    video.PublicId,
+                    video.UserId,
+                    video.Title,
+                    cancellationToken);
+            }
+
             return ApiResponseGeneric<VideoDetailsDto>.Ok(
                 await BuildDetailsAsync(video, userId, cancellationToken),
                 "Video updated.");
+        }
+
+        public async Task<ApiResponseGeneric<VideoDetailsDto>> ReplaceThumbnailAsync(
+            string userId,
+            Guid publicId,
+            Stream fileStream,
+            string fileName,
+            string contentType,
+            long fileSize,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                LogVideoValidationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "MissingUserId");
+
+                return Fail<VideoDetailsDto>(
+                    "Authenticated user is required.",
+                    ApiErrorType.Unauthorized);
+            }
+
+            var video = await _context.Set<Video>()
+                .Include(item => item.User)
+                .Include(item => item.Game)
+                .Include(item => item.VideoTags)
+                    .ThenInclude(videoTag => videoTag.Tag)
+                .FirstOrDefaultAsync(
+                    item => item.PublicId == publicId && item.DeletedAt == null,
+                    cancellationToken);
+
+            if (video is null || video.UserId != userId)
+            {
+                LogVideoOperationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    video is null ? "NotFound" : "NotOwner");
+
+                return Fail<VideoDetailsDto>(
+                    "Video not found.",
+                    ApiErrorType.NotFound);
+            }
+
+            if (!TryResolveContentType(
+                    fileName,
+                    _settings.ThumbnailContentTypesByExtension,
+                    out var expectedContentType))
+            {
+                LogVideoValidationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "UnsupportedThumbnailExtension");
+
+                return Fail<VideoDetailsDto>(
+                    "Unsupported thumbnail file type.",
+                    ApiErrorType.Validation);
+            }
+
+            if (!ContentTypeMatches(contentType, expectedContentType))
+            {
+                LogVideoValidationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "ThumbnailContentTypeMismatch");
+
+                return Fail<VideoDetailsDto>(
+                    "Thumbnail content type does not match the file extension.",
+                    ApiErrorType.Validation);
+            }
+
+            if (fileSize <= 0 || fileSize > _settings.MaxThumbnailBytes)
+            {
+                LogVideoValidationRejected(
+                    _logger,
+                    publicId,
+                    userId,
+                    "InvalidThumbnailSize");
+
+                return Fail<VideoDetailsDto>(
+                    $"Thumbnail size must be between 1 and {_settings.MaxThumbnailBytes} bytes.",
+                    ApiErrorType.Validation);
+            }
+
+            var previousThumbnailKey = video.ThumbnailKey;
+            var newThumbnailKey = await _storage.UploadAsync(
+                fileStream,
+                fileName,
+                expectedContentType,
+                "thumbnails",
+                cancellationToken);
+
+            video.ThumbnailKey = newThumbnailKey;
+            video.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync(cancellationToken);
+
+            LogVideoThumbnailUpdated(_logger, publicId, userId);
+
+            if (!string.IsNullOrWhiteSpace(previousThumbnailKey) &&
+                previousThumbnailKey != newThumbnailKey)
+            {
+                await TryDeleteStorageObjectAsync(previousThumbnailKey, publicId);
+            }
+
+            return ApiResponseGeneric<VideoDetailsDto>.Ok(
+                await BuildDetailsAsync(video, userId, cancellationToken),
+                "Thumbnail updated.");
         }
 
         public async Task<ApiResponse> DeleteAsync(
@@ -1166,6 +1304,15 @@ namespace Clips.Infrastructure.Services
             Level = LogLevel.Information,
             Message = "Updated video {PublicId} owned by {UserId}.")]
         private static partial void LogVideoUpdated(
+            ILogger logger,
+            Guid publicId,
+            string userId);
+
+        [LoggerMessage(
+            EventId = LogEvents.VideoThumbnailUpdated,
+            Level = LogLevel.Information,
+            Message = "Updated thumbnail for video {PublicId} owned by {UserId}.")]
+        private static partial void LogVideoThumbnailUpdated(
             ILogger logger,
             Guid publicId,
             string userId);

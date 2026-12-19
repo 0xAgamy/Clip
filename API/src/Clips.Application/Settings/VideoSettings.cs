@@ -49,4 +49,8 @@ public class VideoSettings
     public int DefaultFollowPageSize { get; set; } = 20;
 
     public int MaxFollowPageSize { get; set; } = 50;
+
+    public int DefaultNotificationPageSize { get; set; } = 20;
+
+    public int MaxNotificationPageSize { get; set; } = 50;
 }

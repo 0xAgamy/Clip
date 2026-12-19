@@ -15,6 +15,8 @@ public static class ApplicationServicesExtensions
         services.AddScoped<IVideoEngagementService, VideoEngagementService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IFollowService, FollowService>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IRealTimeNotifier, SignalRNotificationSender>();
         services.AddScoped<IGameService, GameService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IOtpService, OtpService>();

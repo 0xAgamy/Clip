@@ -102,6 +102,15 @@ export class HttpVideoRepository implements VideoRepository {
     );
   }
 
+  async replaceThumbnail(publicId: string, file: File): Promise<VideoDetails> {
+    const form = new FormData();
+    form.append('thumbnail', file, file.name);
+
+    return toVideoDetails(
+      await this.api.putForm<VideoDetailsContract>(`/api/videos/${publicId}/thumbnail`, form),
+    );
+  }
+
   async delete(publicId: string): Promise<void> {
     await this.api.delete<null>(`/api/videos/${publicId}`);
   }

@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthFacade } from '@application/auth/auth.facade';
+import { NotificationsFacade } from '@application/notifications/notifications.facade';
 import { UsersFacade } from '@application/users/users.facade';
 import { AuthUser } from '@domain/auth/auth-user';
 import { UserProfile } from '@domain/users/user-profile';
@@ -51,6 +52,24 @@ describe('AppShellComponent', () => {
           provide: UsersFacade,
           useValue: { loadProfile },
         },
+        {
+          provide: NotificationsFacade,
+          useValue: {
+            notifications: signal(null),
+            unreadCount: signal(0),
+            badgeCount: signal(0),
+            dismissBadge: vi.fn(),
+            notificationsLoading: signal(false),
+            notificationsError: signal<string | null>(null),
+            lastPush: signal(null),
+            loadInitial: vi.fn().mockResolvedValue(undefined),
+            connect: vi.fn().mockResolvedValue(undefined),
+            disconnect: vi.fn().mockResolvedValue(undefined),
+            markRead: vi.fn(),
+            markAllRead: vi.fn(),
+            loadMore: vi.fn(),
+          },
+        },
       ],
     }).compileComponents();
 
@@ -62,7 +81,7 @@ describe('AppShellComponent', () => {
 
   function accountButton(fixture: ComponentFixture<AppShellComponent>): HTMLButtonElement {
     return (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
-      'button[aria-haspopup="menu"]',
+      'button[aria-label="Account menu"]',
     )!;
   }
 

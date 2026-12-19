@@ -122,6 +122,9 @@ public static class LogEvents
 
     public const int VideoStorageCleanupFailed = 3012;
 
+    public const int VideoThumbnailUpdated = 3013;
+
+
     // Storage (3100-3199)
     public const int PresignedPostCreated = 3101;
 
@@ -178,4 +181,11 @@ public static class LogEvents
     public const int UserUnfollowed = 7002;
 
     public const int FollowRejected = 7003;
+
+    // Notifications (8000-8099)
+    public const int NotificationCreated = 8001;
+
+    public const int NotificationPushFailed = 8002;
+
+    public const int NotificationRead = 8003;
 }
