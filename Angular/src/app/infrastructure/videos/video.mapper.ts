@@ -91,6 +91,8 @@ export function toVideoDetails(contract: VideoDetailsContract): VideoDetails {
       userId: contract.owner.userId,
       displayName: contract.owner.displayName,
       profileImageUrl: contract.owner.profileImageUrl ?? null,
+      followedByMe: contract.owner.followedByMe ?? false,
+      followerCount: contract.owner.followerCount ?? 0,
     },
     game: contract.game === null ? null : { id: contract.game.id, name: contract.game.name },
     tags: contract.tags.map((tag) => ({ id: tag.id, name: tag.name })),

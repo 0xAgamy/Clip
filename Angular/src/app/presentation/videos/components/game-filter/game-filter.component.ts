@@ -11,9 +11,9 @@ import { Game } from '@domain/games/game';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <label class="block sm:max-w-sm">
-      <span class="form-label">Game</span>
-      <select class="input-field" (change)="selectFromEvent($event)">
+    <label class="block">
+      <span class="sr-only">Game</span>
+      <select class="input-field" aria-label="Filter by game" (change)="selectFromEvent($event)">
         <option value="" [selected]="selectedId() === null">All games</option>
         @for (game of games(); track game.id) {
           <option [value]="game.id" [selected]="selectedId() === game.id">

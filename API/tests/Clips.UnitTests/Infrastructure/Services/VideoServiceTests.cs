@@ -284,6 +284,35 @@ public class VideoServiceTests
     }
 
     [Fact]
+    public async Task GetByIdAsync_IncludesOwnerFollowStateAndFollowerCount()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Add(
+            TestData.Video(
+                id: 1,
+                publicId: VideoPublicId,
+                storageKey: "videos/1/original.mp4",
+                thumbnailKey: "videos/1/thumbnail.jpg"));
+        harness.Context.Set<Clips.Domain.Models.Follow>().Add(
+            TestData.Follow(followerId: OtherUserId, followingId: UserId));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var followerView = await harness.Service.GetByIdAsync(
+            VideoPublicId,
+            OtherUserId,
+            TestContext.Current.CancellationToken);
+        var anonymousView = await harness.Service.GetByIdAsync(
+            VideoPublicId,
+            null,
+            TestContext.Current.CancellationToken);
+
+        followerView.Data!.Owner.FollowedByMe.Should().BeTrue();
+        followerView.Data.Owner.FollowerCount.Should().Be(1);
+        anonymousView.Data!.Owner.FollowedByMe.Should().BeFalse();
+        anonymousView.Data.Owner.FollowerCount.Should().Be(1);
+    }
+
+    [Fact]
     public async Task GetByIdAsync_PrivateVideo_OwnerCanView()
     {
         await using var harness = await TestHarness.CreateAsync();

@@ -458,6 +458,33 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task DeleteAccountAsync_WithFollowRelationships_DeletesUserAndFollowRows()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Users.Add(
+            TestData.User(
+                id: "user-2",
+                email: "other@example.com",
+                displayName: "Other User"));
+        harness.Context.Set<Follow>().AddRange(
+            TestData.Follow(followerId: UserId, followingId: "user-2"),
+            TestData.Follow(followerId: "user-2", followingId: UserId));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var result = await harness.Service.DeleteAccountAsync(
+            UserId,
+            new DeleteAccountRequestDto { Password = Password },
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue(result.Message);
+        (await harness.UserManager.FindByIdAsync(UserId)).Should().BeNull();
+
+        await using var verifyContext = harness.CreateContext();
+        (await verifyContext.Set<Follow>().CountAsync(
+            TestContext.Current.CancellationToken)).Should().Be(0);
+    }
+
+    [Fact]
     public async Task DeleteAccountAsync_AvatarCleanupFails_StillDeletesAndLogsWarning()
     {
         await using var harness = await TestHarness.CreateAsync(

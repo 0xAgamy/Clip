@@ -15,4 +15,8 @@ public sealed class CurrentUserProfileDto
     public DateTime CreatedAt { get; init; }
 
     public IReadOnlyList<string> Roles { get; init; } = [];
+
+    public int FollowerCount { get; init; }
+
+    public int FollowingCount { get; init; }
 }

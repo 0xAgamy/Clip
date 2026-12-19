@@ -29,6 +29,8 @@ describe('AppShellComponent', () => {
       profileImageUrl: 'https://img/ada.png',
       createdAt: new Date('2026-01-02T03:04:05Z'),
       roles: ['USER'],
+      followerCount: 3,
+      followingCount: 2,
     };
     loadProfile = vi.fn<UsersFacade['loadProfile']>().mockResolvedValue(loadedProfile);
 
@@ -87,6 +89,23 @@ describe('AppShellComponent', () => {
       expect(button.getAttribute('aria-expanded')).toBe('false');
       expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Upload a clip');
     });
+  });
+
+  it('does not duplicate upload and manage links in the primary nav', async () => {
+    const fixture = await createShell(signedInUser);
+
+    const pills = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.nav-pill'),
+    ).map((link) => link.textContent?.trim());
+
+    expect(pills).toEqual(['Browse', 'Games', 'About']);
+
+    accountButton(fixture).click();
+    fixture.detectChanges();
+
+    const menuText = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(menuText).toContain('Manage clips');
+    expect(menuText).toContain('Upload a clip');
   });
 
   it('signs out from the account menu', async () => {

@@ -45,4 +45,8 @@ public class VideoSettings
     public int DefaultCommentPageSize { get; set; } = 20;
 
     public int MaxCommentPageSize { get; set; } = 50;
+
+    public int DefaultFollowPageSize { get; set; } = 20;
+
+    public int MaxFollowPageSize { get; set; } = 50;
 }

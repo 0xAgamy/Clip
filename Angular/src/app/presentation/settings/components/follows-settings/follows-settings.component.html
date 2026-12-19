@@ -1,0 +1,123 @@
+<h3 class="text-base font-semibold text-white">Following</h3>
+<p class="muted mt-1 text-sm">People whose clips you follow.</p>
+
+@if (followingError(); as message) {
+  <div class="mt-4">
+    <app-form-alert [message]="message" />
+    <button type="button" class="btn btn-ghost mt-3" (click)="retryFollowing()">Try again</button>
+  </div>
+} @else if (followingLoading() && following() === null) {
+  <div class="mt-4 space-y-3" aria-busy="true">
+    <div class="surface-card h-14 animate-pulse"></div>
+    <div class="surface-card h-14 animate-pulse"></div>
+  </div>
+} @else if (following(); as list) {
+  @if (list.items.length === 0) {
+    <p class="muted mt-4 text-sm">You're not following anyone yet. Open a clip and follow its creator.</p>
+  } @else {
+    <ul class="mt-4 space-y-2">
+      @for (entry of list.items; track entry.userId) {
+        <li class="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2 ring-1 ring-white/5">
+          @if (hasAvatar(entry.userId, entry.profileImageUrl)) {
+            <img
+              [src]="entry.profileImageUrl"
+              [alt]="entry.displayName + ' avatar'"
+              class="h-9 w-9 flex-none rounded-full object-cover"
+              (error)="markAvatarFailed(entry.userId)"
+            />
+          } @else {
+            <span
+              class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-indigo-500/20 text-xs font-bold uppercase text-indigo-300"
+              aria-hidden="true"
+            >
+              {{ entry.displayName.charAt(0) || '?' }}
+            </span>
+          }
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-semibold text-white">{{ entry.displayName }}</span>
+            @if (entry.bio) {
+              <span class="muted block truncate text-xs">{{ entry.bio }}</span>
+            }
+          </span>
+          <app-follow-button
+            [userId]="entry.userId"
+            [displayName]="entry.displayName"
+            [followedByMe]="entry.followedByMe"
+          />
+        </li>
+      }
+    </ul>
+    @if (list.items.length < list.totalCount) {
+      <button
+        type="button"
+        class="btn btn-ghost mt-3"
+        [disabled]="followingLoading()"
+        (click)="loadMoreFollowing()"
+      >
+        {{ followingLoading() ? 'Loading...' : 'Load more' }}
+      </button>
+    }
+  }
+}
+
+<h3 class="mt-8 text-base font-semibold text-white">Followers</h3>
+<p class="muted mt-1 text-sm">People who follow you.</p>
+
+@if (followersError(); as message) {
+  <div class="mt-4">
+    <app-form-alert [message]="message" />
+    <button type="button" class="btn btn-ghost mt-3" (click)="retryFollowers()">Try again</button>
+  </div>
+} @else if (followersLoading() && followers() === null) {
+  <div class="mt-4 space-y-3" aria-busy="true">
+    <div class="surface-card h-14 animate-pulse"></div>
+    <div class="surface-card h-14 animate-pulse"></div>
+  </div>
+} @else if (followers(); as list) {
+  @if (list.items.length === 0) {
+    <p class="muted mt-4 text-sm">No followers yet.</p>
+  } @else {
+    <ul class="mt-4 space-y-2">
+      @for (entry of list.items; track entry.userId) {
+        <li class="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2 ring-1 ring-white/5">
+          @if (hasAvatar(entry.userId, entry.profileImageUrl)) {
+            <img
+              [src]="entry.profileImageUrl"
+              [alt]="entry.displayName + ' avatar'"
+              class="h-9 w-9 flex-none rounded-full object-cover"
+              (error)="markAvatarFailed(entry.userId)"
+            />
+          } @else {
+            <span
+              class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-indigo-500/20 text-xs font-bold uppercase text-indigo-300"
+              aria-hidden="true"
+            >
+              {{ entry.displayName.charAt(0) || '?' }}
+            </span>
+          }
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-semibold text-white">{{ entry.displayName }}</span>
+            @if (entry.bio) {
+              <span class="muted block truncate text-xs">{{ entry.bio }}</span>
+            }
+          </span>
+          <app-follow-button
+            [userId]="entry.userId"
+            [displayName]="entry.displayName"
+            [followedByMe]="entry.followedByMe"
+          />
+        </li>
+      }
+    </ul>
+    @if (list.items.length < list.totalCount) {
+      <button
+        type="button"
+        class="btn btn-ghost mt-3"
+        [disabled]="followersLoading()"
+        (click)="loadMoreFollowers()"
+      >
+        {{ followersLoading() ? 'Loading...' : 'Load more' }}
+      </button>
+    }
+  }
+}

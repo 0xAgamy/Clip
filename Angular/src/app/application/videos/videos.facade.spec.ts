@@ -114,6 +114,18 @@ describe('VideosFacade', () => {
     expect(facade.mine()?.totalCount).toBe(0);
   });
 
+  it('appends a later feed page without duplicating clips', async () => {
+    repository.getFeed
+      .mockResolvedValueOnce(page([summary('a'), summary('b')], 3))
+      .mockResolvedValueOnce(page([summary('b'), summary('c')], 3));
+
+    await facade.loadFeed({ page: 1, pageSize: 12 });
+    await facade.loadFeed({ page: 2, pageSize: 12 }, true);
+
+    expect(facade.feed()?.items.map((item) => item.publicId)).toEqual(['a', 'b', 'c']);
+    expect(facade.feed()?.totalCount).toBe(3);
+  });
+
   it('appends a later mine page without duplicating clips', async () => {
     repository.getMyVideos
       .mockResolvedValueOnce(page([summary('a'), summary('b')], 3))
@@ -246,7 +258,13 @@ function details(publicId: string): VideoDetails {
     commentCount: 0,
     createdAt: new Date('2026-12-01T00:00:00Z'),
     updatedAt: null,
-    owner: { userId: 'user-1', displayName: 'Ada', profileImageUrl: null },
+    owner: {
+      userId: 'user-1',
+      displayName: 'Ada',
+      profileImageUrl: null,
+      followedByMe: false,
+      followerCount: 0,
+    },
     game: null,
     tags: [],
   };

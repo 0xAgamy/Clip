@@ -51,7 +51,7 @@ export class VideosFacade {
     return comments !== null && comments.items.length < comments.totalCount;
   });
 
-  async loadFeed(query: VideoQuery = {}): Promise<void> {
+  async loadFeed(query: VideoQuery = {}, append = false): Promise<void> {
     const sequence = ++this.feedSequence;
     this.feedLoadingState.set(true);
     this.feedErrorState.set(null);
@@ -62,7 +62,20 @@ export class VideosFacade {
         return;
       }
 
-      this.feedState.set(result);
+      if (append) {
+        const current = this.feedState();
+        const knownIds = new Set((current?.items ?? []).map((item) => item.publicId));
+
+        this.feedState.set({
+          ...result,
+          items: [
+            ...(current?.items ?? []),
+            ...result.items.filter((item) => !knownIds.has(item.publicId)),
+          ],
+        });
+      } else {
+        this.feedState.set(result);
+      }
     } catch (error) {
       if (sequence !== this.feedSequence) {
         return;

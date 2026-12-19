@@ -9,7 +9,8 @@ public class FollowMapping : IEntityTypeConfiguration<Follow>
 {
     public void Configure(EntityTypeBuilder<Follow> builder)
     {
-        builder.ToTable("Follows");
+        builder.ToTable("Follows", table =>
+            table.HasCheckConstraint("CK_Follows_NotSelfFollow", "\"FollowerId\" <> \"FollowingId\""));
 
         builder.HasKey(f => new { f.FollowerId, f.FollowingId });
 

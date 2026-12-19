@@ -27,7 +27,13 @@ const DETAILS_CONTRACT = {
   commentCount: 1,
   createdAt: '2026-01-02T03:04:05Z',
   updatedAt: null,
-  owner: { userId: 'user-1', displayName: 'Ada', profileImageUrl: 'https://cdn/ada.png' },
+  owner: {
+    userId: 'user-1',
+    displayName: 'Ada',
+    profileImageUrl: 'https://cdn/ada.png',
+    followedByMe: true,
+    followerCount: 7,
+  },
   game: { id: 4, name: 'Hades II' },
   tags: [{ id: 1, name: 'speedrun' }],
 };
@@ -91,6 +97,8 @@ describe('video mappers', () => {
       userId: 'user-1',
       displayName: 'Ada',
       profileImageUrl: 'https://cdn/ada.png',
+      followedByMe: true,
+      followerCount: 7,
     });
     expect(details.game).toEqual({ id: 4, name: 'Hades II' });
     expect(details.tags).toEqual([{ id: 1, name: 'speedrun' }]);

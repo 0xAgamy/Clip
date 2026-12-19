@@ -900,6 +900,18 @@ namespace Clips.Infrastructure.Services
                                     like => like.VideoId == video.Id &&
                                             like.UserId == currentUserId,
                                     cancellationToken);
+            var followedByMe = !string.IsNullOrWhiteSpace(currentUserId) &&
+                               await _context.Set<Follow>()
+                                   .AsNoTracking()
+                                   .AnyAsync(
+                                       follow => follow.FollowerId == currentUserId &&
+                                                 follow.FollowingId == video.UserId,
+                                       cancellationToken);
+            var ownerFollowerCount = await _context.Set<Follow>()
+                .AsNoTracking()
+                .CountAsync(
+                    follow => follow.FollowingId == video.UserId,
+                    cancellationToken);
             var videoUrl = await _storage.GetPresignedUrlAsync(
                 video.StorageKey,
                 cancellationToken);
@@ -942,7 +954,9 @@ namespace Clips.Infrastructure.Services
                         ? null
                         : await _storage.GetPresignedUrlAsync(
                             video.User.AvatarKey,
-                            cancellationToken)
+                            cancellationToken),
+                    FollowedByMe = followedByMe,
+                    FollowerCount = ownerFollowerCount
                 },
                 Game = video.Game is null
                     ? null

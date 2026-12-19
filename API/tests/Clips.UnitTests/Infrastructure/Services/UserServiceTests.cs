@@ -50,6 +50,25 @@ public class UserServiceTests
     }
 
     [Fact]
+    public async Task GetProfileAsync_IncludesFollowerAndFollowingCounts()
+    {
+        await using var harness = await TestHarness.CreateAsync();
+        harness.Context.Users.Add(
+            TestData.User(id: "user-2", email: "other@example.com"));
+        harness.Context.Set<Follow>().AddRange(
+            TestData.Follow(followerId: "user-2", followingId: UserId),
+            TestData.Follow(followerId: UserId, followingId: "user-2"));
+        await harness.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var result = await harness.Service.GetProfileAsync(
+            UserId,
+            TestContext.Current.CancellationToken);
+
+        result.Data!.FollowerCount.Should().Be(1);
+        result.Data.FollowingCount.Should().Be(1);
+    }
+
+    [Fact]
     public async Task GetProfileAsync_UnknownUser_ReturnsNotFound()
     {
         await using var harness = await TestHarness.CreateAsync();

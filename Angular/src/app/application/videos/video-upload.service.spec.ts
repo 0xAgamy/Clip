@@ -26,7 +26,13 @@ const DETAILS: VideoDetails = {
   commentCount: 0,
   createdAt: new Date('2026-01-02T03:04:05Z'),
   updatedAt: null,
-  owner: { userId: 'user-1', displayName: 'Ada', profileImageUrl: null },
+  owner: {
+      userId: 'user-1',
+      displayName: 'Ada',
+      profileImageUrl: null,
+      followedByMe: false,
+      followerCount: 0,
+    },
   game: null,
   tags: [],
 };

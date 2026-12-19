@@ -13,19 +13,27 @@ import { UsersFacade } from '@application/users/users.facade';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
 import { formatDate } from '../../../videos/video-format';
 import { DangerZoneComponent } from '../../components/danger-zone/danger-zone.component';
+import { FollowsSettingsComponent } from '../../components/follows-settings/follows-settings.component';
 import { ProfileSettingsComponent } from '../../components/profile-settings/profile-settings.component';
 import { SecuritySettingsComponent } from '../../components/security-settings/security-settings.component';
 import { SessionsSettingsComponent } from '../../components/sessions-settings/sessions-settings.component';
 
-type SettingsSection = 'profile' | 'security' | 'sessions' | 'danger';
+type SettingsSection = 'profile' | 'security' | 'sessions' | 'following' | 'danger';
 
-const SECTION_IDS: readonly SettingsSection[] = ['profile', 'security', 'sessions', 'danger'];
+const SECTION_IDS: readonly SettingsSection[] = [
+  'profile',
+  'security',
+  'sessions',
+  'following',
+  'danger',
+];
 
 @Component({
   selector: 'app-settings-page',
   standalone: true,
   imports: [
     DangerZoneComponent,
+    FollowsSettingsComponent,
     FormAlertComponent,
     ProfileSettingsComponent,
     SecuritySettingsComponent,

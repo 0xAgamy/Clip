@@ -14,6 +14,7 @@ import { AuthFacade } from '@application/auth/auth.facade';
 import { toUserMessage } from '@application/common/to-user-message';
 import { VideosFacade } from '@application/videos/videos.facade';
 import { withReturnUrl } from '@presentation/auth/auth-return-url';
+import { FollowButtonComponent } from '@presentation/users/components/follow-button/follow-button.component';
 import { CommentSectionComponent } from '@presentation/videos/components/comment-section/comment-section.component';
 import { VideoCardComponent } from '@presentation/videos/components/video-card/video-card.component';
 import { FormAlertComponent } from '@shared/ui/form-alert/form-alert.component';
@@ -23,7 +24,13 @@ import { formatCount, formatDate, formatDuration, formatRelativeDate } from '../
 @Component({
   selector: 'app-video-detail-page',
   standalone: true,
-  imports: [CommentSectionComponent, FormAlertComponent, RouterLink, VideoCardComponent],
+  imports: [
+    CommentSectionComponent,
+    FollowButtonComponent,
+    FormAlertComponent,
+    RouterLink,
+    VideoCardComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './video-detail-page.component.html',
 })

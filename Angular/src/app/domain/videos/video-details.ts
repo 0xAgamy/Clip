@@ -4,6 +4,8 @@ export interface VideoOwner {
   readonly userId: string;
   readonly displayName: string;
   readonly profileImageUrl: string | null;
+  readonly followedByMe: boolean;
+  readonly followerCount: number;
 }
 
 export interface VideoGame {

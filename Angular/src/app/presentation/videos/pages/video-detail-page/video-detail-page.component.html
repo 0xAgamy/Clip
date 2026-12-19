@@ -61,6 +61,14 @@
             />
           }
           <span class="text-gray-300">{{ video.owner.displayName }}</span>
+          @if (!isOwner()) {
+            <app-follow-button
+              [userId]="video.owner.userId"
+              [displayName]="video.owner.displayName"
+              [followedByMe]="video.owner.followedByMe"
+              [followerCount]="video.owner.followerCount"
+            />
+          }
           <span class="text-gray-600">&middot;</span>
           <span [title]="createdTitle()">{{ created() }}</span>
           <span class="text-gray-600">&middot;</span>

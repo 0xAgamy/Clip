@@ -333,6 +333,14 @@ public partial class UserService : IUserService
 
         var roles = await _userManager.GetRolesAsync(user);
 
+        var followerCount = await _context.Set<Follow>()
+            .AsNoTracking()
+            .CountAsync(follow => follow.FollowingId == user.Id, cancellationToken);
+
+        var followingCount = await _context.Set<Follow>()
+            .AsNoTracking()
+            .CountAsync(follow => follow.FollowerId == user.Id, cancellationToken);
+
         return new CurrentUserProfileDto
         {
             UserId = user.Id,
@@ -341,7 +349,9 @@ public partial class UserService : IUserService
             Bio = user.Bio,
             ProfileImageUrl = profileImageUrl,
             CreatedAt = user.CreatedAt,
-            Roles = roles.ToArray()
+            Roles = roles.ToArray(),
+            FollowerCount = followerCount,
+            FollowingCount = followingCount
         };
     }
 
