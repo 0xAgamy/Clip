@@ -78,6 +78,9 @@
     </ul>
 
     <div class="ml-auto flex flex-none items-center gap-2 md:ml-0">
+      @if (auth.user()) {
+        <app-notification-bell />
+      }
       @if (auth.user(); as user) {
         <div class="relative" data-account-menu>
           <button

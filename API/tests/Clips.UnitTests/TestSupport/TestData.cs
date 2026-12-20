@@ -127,6 +127,27 @@ public static class TestData
         };
     }
 
+    public static Notification Notification(
+        string userId = "user-1",
+        string? actorUserId = "user-2",
+        int? videoId = null,
+        string type = "NewVideo",
+        string? message = "Someone uploaded a new video",
+        bool isRead = false,
+        DateTime? createdAt = null)
+    {
+        return new Notification
+        {
+            UserId = userId,
+            Type = type,
+            Message = message,
+            ActorUserId = actorUserId,
+            VideoId = videoId,
+            IsRead = isRead,
+            CreatedAt = createdAt ?? DefaultCreatedAtUtc
+        };
+    }
+
     public static Comment Comment(
         int id = 1,
         string userId = "user-1",

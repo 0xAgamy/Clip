@@ -29,6 +29,8 @@ export abstract class VideoRepository {
 
   abstract update(publicId: string, input: UpdateVideoInput): Promise<VideoDetails>;
 
+  abstract replaceThumbnail(publicId: string, file: File): Promise<VideoDetails>;
+
   abstract delete(publicId: string): Promise<void>;
 
   abstract like(publicId: string): Promise<LikeResult>;

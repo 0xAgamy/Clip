@@ -27,6 +27,8 @@
         <div class="relative aspect-video bg-[#131a29]">
           @if (video.status === 'ready') {
             <video
+              #videoPlayer
+              crossorigin="anonymous"
               class="h-full w-full object-cover"
               [src]="video.videoUrl"
               [poster]="video.thumbnailUrl"
@@ -55,6 +57,40 @@
         <div class="p-5">
           <h2 class="line-clamp-2 font-semibold text-white">{{ video.title }}</h2>
           <p class="muted mt-1 text-xs">{{ created(video.createdAt) }}</p>
+
+          <div class="mt-4 border-t border-white/5 pt-4">
+            <span class="form-label">Thumbnail</span>
+            <input
+              #thumbnailInput
+              type="file"
+              accept="image/jpeg,image/png"
+              class="hidden"
+              (change)="onThumbnailSelected($event)"
+            />
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="btn btn-ghost px-3 py-1.5 text-xs"
+                [disabled]="thumbnailUploading() || saving()"
+                (click)="thumbnailInput.click()"
+              >
+                <span class="material-icons text-base" aria-hidden="true">image</span>
+                {{ thumbnailUploading() ? 'Updating thumbnail...' : 'Replace image' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost px-3 py-1.5 text-xs"
+                [disabled]="thumbnailUploading() || saving() || video.status !== 'ready'"
+                (click)="captureThumbnail()"
+              >
+                <span class="material-icons text-base" aria-hidden="true">photo_camera</span>
+                Capture frame
+              </button>
+            </div>
+            <p class="muted mt-2 text-xs">
+              JPG or PNG up to 5 MB, or capture the frame currently shown in the preview.
+            </p>
+          </div>
 
           <div class="mt-4 space-y-2.5 text-sm">
             <p class="flex items-center justify-between">

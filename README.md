@@ -418,6 +418,25 @@ the current-profile payload includes `followerCount`/`followingCount` for the
 signed-in user. Deleting an account also removes its follow relationships in
 both directions.
 
+### Notifications
+
+Stored notifications for the signed-in user, pushed live over SignalR at
+`/hubs/notifications` (WebSockets with Server-Sent Events fallback; browsers
+pass the access token as the `access_token` query parameter on hub
+connections only). The only notification type today is `NewVideo`: when a
+creator you follow publishes a clip (upload completes as Public, or a Ready
+clip is edited from Private to Public), every follower gets a stored
+notification and a realtime `NotificationReceived` push. Pushes are
+best-effort — the stored row is the source of truth, so missed pushes are
+picked up from the list API on the next visit.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `GET` | `/api/users/me/notifications?page&pageSize` | My notifications, newest first |
+| `GET` | `/api/users/me/notifications/unread-count` | Unread count for the navbar badge |
+| `POST` | `/api/users/me/notifications/{id}/read` | Mark one read (idempotent; `404` if not mine) |
+| `POST` | `/api/users/me/notifications/read-all` | Mark all mine read |
+
 ### Videos
 
 | Method | Route | Authentication | Description |

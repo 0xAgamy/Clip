@@ -45,6 +45,16 @@ public interface IVideoService
         UpdateVideoDto model,
         CancellationToken cancellationToken = default);
 
+
+    Task<ApiResponseGeneric<VideoDetailsDto>> ReplaceThumbnailAsync(
+        string userId,
+        Guid publicId,
+        Stream fileStream,
+        string fileName,
+        string contentType,
+        long fileSize,
+        CancellationToken cancellationToken = default);
+
     Task<ApiResponse> DeleteAsync(
         string userId,
         Guid publicId,
